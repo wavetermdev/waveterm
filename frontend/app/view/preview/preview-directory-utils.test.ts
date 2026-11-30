@@ -98,10 +98,13 @@ describe("directory sorting", () => {
     });
 });
 
-function makeMenuModel(dirsFirst: boolean) {
+function makeMenuModel(dirsFirst: boolean, persistedDirsFirst: boolean = dirsFirst) {
     const setConfig = vi.fn(async (_client: any, _data: any) => null);
     const model = {
-        env: makeMockWaveEnv({ rpc: { SetConfigCommand: setConfig } }),
+        env: makeMockWaveEnv({
+            settings: { "preview:dirsfirst": persistedDirsFirst },
+            rpc: { SetConfigCommand: setConfig },
+        }),
         dirsFirst: atom(dirsFirst),
         showHiddenFiles: atom(true),
     };
@@ -128,6 +131,15 @@ describe("directory context menu", () => {
         expect(submenu.map((item) => [item.label, item.checked])).toEqual([
             ["On", false],
             ["Off", true],
+        ]);
+    });
+
+    it("checks the persisted default, not this widget's toggle", () => {
+        const { menuItems } = makeMenuModel(false, true);
+        const submenu = getFolderSubmenu(menuItems);
+        expect(submenu.map((item) => [item.label, item.checked])).toEqual([
+            ["On", true],
+            ["Off", false],
         ]);
     });
 

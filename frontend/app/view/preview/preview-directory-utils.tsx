@@ -178,7 +178,7 @@ export function handleFileDelete(
 export function makeDirectoryDefaultMenuItems(model: PreviewModel): ContextMenuItem[] {
     const defaultSort = globalStore.get(model.env.getSettingsKeyAtom("preview:defaultsort")) ?? "name";
     const showHiddenFiles = globalStore.get(model.showHiddenFiles) ?? true;
-    const dirsFirst = globalStore.get(model.dirsFirst) ?? true;
+    const dirsFirst = globalStore.get(model.env.getSettingsKeyAtom("preview:dirsfirst")) ?? true;
     return [
         {
             label: "Directory Sort Order",
