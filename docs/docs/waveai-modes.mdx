@@ -341,7 +341,7 @@ The provider automatically sets:
 - `ai:apitokensecretname` to `MORSE_KEY` (store your Morse API key with this name)
 
 :::note
-For Morse, you must manually specify `ai:capabilities` based on your model's features. The [Morse models API](https://inference.trymorse.ai/v1/models) lists each model's `input_modalities` (add `"images"` when it includes `image`) and `supported_parameters` (add `"tools"` when it includes `tools`).
+For Morse, you must manually specify `ai:capabilities` based on your model's features. The [Morse models API](https://inference.trymorse.ai/v1/models) lists each model's `input_modalities` (add `"images"` when it includes `image`) and `supported_parameters` (add `"tools"` when it includes `tools`). When a model lists several `tiers`, use the values of the tier your requests are served on, since a tier can narrow them.
 :::
 
 ### Google AI (Gemini)
