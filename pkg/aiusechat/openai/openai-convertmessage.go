@@ -277,7 +277,7 @@ func buildOpenAIHTTPRequest(ctx context.Context, inputs []any, chatOpts uctypes.
 		reqBody.Reasoning = &ReasoningType{
 			Effort: opts.ThinkingLevel,
 		}
-		if opts.Model == "gpt-5" || opts.Model == "gpt-5.1" {
+		if aiutil.IsOpenAIReasoningModel(opts.Model) {
 			reqBody.Reasoning.Summary = "auto"
 		}
 	}

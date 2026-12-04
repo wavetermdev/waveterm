@@ -615,18 +615,24 @@ func AreModelsCompatible(apiType, model1, model2 string) bool {
 	}
 
 	if apiType == APIType_OpenAIResponses {
-		gpt5Models := map[string]bool{
-			"gpt-5.2":    true,
-			"gpt-5.1":    true,
-			"gpt-5":      true,
-			"gpt-5-mini": true,
-			"gpt-5-nano": true,
-		}
-
-		if gpt5Models[model1] && gpt5Models[model2] {
+		if isGPT5OrLaterModel(model1) && isGPT5OrLaterModel(model2) {
 			return true
 		}
 	}
 
+	return false
+}
+
+// matches gpt-5, gpt-5-mini, gpt-5.4, gpt-6-luna, gpt-6.2-sol, etc.
+func isGPT5OrLaterModel(model string) bool {
+	m := strings.ToLower(model)
+	for _, family := range []string{"gpt-5", "gpt-6"} {
+		if m == family || strings.HasPrefix(m, family+"-") {
+			return true
+		}
+		if len(m) > len(family)+1 && strings.HasPrefix(m, family+".") && m[len(family)+1] >= '0' && m[len(family)+1] <= '9' {
+			return true
+		}
+	}
 	return false
 }
