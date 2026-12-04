@@ -169,7 +169,7 @@ const AIWelcomeMessage = memo(() => {
                     </div>
                 </div>
                 <div className="mt-4 text-center text-[12px] text-muted">
-                    BETA: Free to use. Daily limits keep our costs in check.
+                    Wave AI uses your own API key. Usage is billed by your configured provider.
                 </div>
             </div>
         </div>
