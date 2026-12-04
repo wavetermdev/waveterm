@@ -133,7 +133,7 @@
         "use-device-pixel-ratio": "^1.1.2",
         "uuid": "^14.0.0",
         "winston": "^3.19.0",
-        "ws": "^8.21.0",
+        "ws": "^8.23.1",
         "yaml": "^2.9.0"
     },
     "packageManager": "npm@10.9.2",
