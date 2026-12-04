@@ -279,9 +279,9 @@ func buildOpenAIHTTPRequest(ctx context.Context, inputs []any, chatOpts uctypes.
 		reqBody.Reasoning = &ReasoningType{
 			Effort: opts.ThinkingLevel,
 		}
-		if aiutil.IsOpenAIReasoningModel(opts.Model) && !isReasoningSummaryDisabled(endpoint, opts.Model) {
+		if aiutil.IsOpenAIReasoningModel(opts.Model) && !isReasoningSummaryDisabled(endpoint, opts.Model, opts.APIToken) {
 			reqBody.Reasoning.Summary = "auto"
-			summaryKey = reasoningSummaryKey(endpoint, opts.Model)
+			summaryKey = reasoningSummaryKey(endpoint, opts.Model, opts.APIToken)
 		}
 	}
 

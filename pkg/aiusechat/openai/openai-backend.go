@@ -6,6 +6,8 @@ package openai
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -13,6 +15,7 @@ import (
 	"log"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -139,15 +142,16 @@ type openAIErrorType struct {
 	Code    string `json:"code"`
 }
 
-// endpoint|model pairs where OpenAI rejected reasoning summaries (e.g. unverified organization)
+// endpoint/model/api-token combinations where OpenAI rejected reasoning summaries (e.g. unverified organization)
 var reasoningSummaryDisabled sync.Map
 
-func reasoningSummaryKey(endpoint string, model string) string {
-	return endpoint + "|" + model
+func reasoningSummaryKey(endpoint string, model string, apiToken string) string {
+	tokenHash := sha256.Sum256([]byte(apiToken))
+	return endpoint + "|" + model + "|" + hex.EncodeToString(tokenHash[:8])
 }
 
-func isReasoningSummaryDisabled(endpoint string, model string) bool {
-	_, ok := reasoningSummaryDisabled.Load(reasoningSummaryKey(endpoint, model))
+func isReasoningSummaryDisabled(endpoint string, model string, apiToken string) bool {
+	_, ok := reasoningSummaryDisabled.Load(reasoningSummaryKey(endpoint, model, apiToken))
 	return ok
 }
 
@@ -601,7 +605,7 @@ func RunOpenAIChatStep(
 
 // sendOpenAIRequest sends the request, retrying once without a reasoning summary if OpenAI rejects it
 func sendOpenAIRequest(ctx context.Context, httpClient *http.Client, inputs []any, chatOpts uctypes.WaveChatOpts, cont *uctypes.WaveContinueResponse) (*http.Response, error) {
-	req, summaryKey, err := buildOpenAIHTTPRequest(ctx, inputs, chatOpts, cont)
+	req, summaryKey, err := buildOpenAIHTTPRequest(ctx, slices.Clone(inputs), chatOpts, cont)
 	if err != nil {
 		return nil, err
 	}
@@ -614,10 +618,13 @@ func sendOpenAIRequest(ctx context.Context, httpClient *http.Client, inputs []an
 	}
 	body, readErr := io.ReadAll(resp.Body)
 	resp.Body.Close()
-	if readErr == nil && isReasoningSummaryError(body) {
-		log.Printf("openai rejected reasoning summary (%s), retrying without it\n", summaryKey)
+	if readErr != nil {
+		return nil, fmt.Errorf("openai %s: failed to read error response: %v", resp.Status, readErr)
+	}
+	if isReasoningSummaryError(body) {
+		log.Printf("openai rejected reasoning summary for model %s, retrying without it\n", chatOpts.Config.Model)
 		reasoningSummaryDisabled.Store(summaryKey, true)
-		req, _, err = buildOpenAIHTTPRequest(ctx, inputs, chatOpts, cont)
+		req, _, err = buildOpenAIHTTPRequest(ctx, slices.Clone(inputs), chatOpts, cont)
 		if err != nil {
 			return nil, err
 		}
