@@ -25,7 +25,7 @@ var testSchemaJSON string
 
 const (
 	DefaultAnthropicModel  = "claude-sonnet-4-5"
-	DefaultOpenAIModel     = "gpt-5.1"
+	DefaultOpenAIModel     = "gpt-6.1-terra"
 	DefaultOpenRouterModel = "mistralai/mistral-small-3.2-24b-instruct"
 	DefaultNanoGPTModel    = "zai-org/glm-4.7"
 	DefaultGeminiModel     = "gemini-3-pro-preview"
@@ -118,6 +118,7 @@ func testOpenAI(ctx context.Context, model, message string, tools []uctypes.Tool
 	opts := &uctypes.AIOptsType{
 		APIType:       uctypes.APIType_OpenAIResponses,
 		APIToken:      apiKey,
+		Endpoint:      aiusechat.OpenAIResponsesEndpoint,
 		Model:         model,
 		MaxTokens:     4096,
 		ThinkingLevel: uctypes.ThinkingLevelMedium,
@@ -434,7 +435,7 @@ func printUsage() {
 	fmt.Println("Usage: go run main-testai.go [--anthropic|--openaicomp|--openrouter|--nanogpt|--gemini] [--tools] [--model <model>] [message]")
 	fmt.Println("Examples:")
 	fmt.Println("  go run main-testai.go 'What is 2+2?'")
-	fmt.Println("  go run main-testai.go --model o4-mini 'What is 2+2?'")
+	fmt.Println("  go run main-testai.go --model gpt-6.2-sol 'What is 2+2?'")
 	fmt.Println("  go run main-testai.go --anthropic 'What is 2+2?'")
 	fmt.Println("  go run main-testai.go --anthropic --model claude-3-5-sonnet-20241022 'What is 2+2?'")
 	fmt.Println("  go run main-testai.go --openaicomp --model gpt-4o 'What is 2+2?'")

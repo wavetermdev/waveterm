@@ -173,28 +173,29 @@ Using the `openai` provider automatically configures the endpoint and secret nam
 
 ```json
 {
-  "openai-gpt4o": {
-    "display:name": "GPT-4o",
+  "openai-gpt61-terra": {
+    "display:name": "GPT-6.1 Terra",
     "ai:provider": "openai",
-    "ai:model": "gpt-4o"
+    "ai:model": "gpt-6.1-terra"
   }
 }
 ```
 
 The provider automatically sets:
-- `ai:endpoint` to `https://api.openai.com/v1/chat/completions`
-- `ai:apitype` to `openai-chat` (or `openai-responses` for GPT-5+ models)
+- `ai:endpoint` to `https://api.openai.com/v1/responses` (or `/v1/chat/completions` for legacy models)
+- `ai:apitype` to `openai-responses` (or `openai-chat` for legacy models like `gpt-4o`)
 - `ai:apitokensecretname` to `OPENAI_KEY` (store your OpenAI API key with this name)
 - `ai:capabilities` to `["tools", "images", "pdfs"]` (automatically determined based on model)
 
-For newer models like GPT-4.1 or GPT-5, the API type is automatically determined:
+For reasoning models, set `ai:thinkinglevel` to control reasoning effort:
 
 ```json
 {
-  "openai-gpt41": {
-    "display:name": "GPT-4.1",
+  "openai-gpt62-sol": {
+    "display:name": "GPT-6.2 Sol",
     "ai:provider": "openai",
-    "ai:model": "gpt-4.1"
+    "ai:model": "gpt-6.2-sol",
+    "ai:thinkinglevel": "medium"
   }
 }
 ```
@@ -421,9 +422,9 @@ When using providers like `openai` or `openrouter`, the secret name is automatic
 ```json
 {
   "my-openai-mode": {
-    "display:name": "OpenAI GPT-4o",
+    "display:name": "OpenAI GPT-6.1 Terra",
     "ai:provider": "openai",
-    "ai:model": "gpt-4o"
+    "ai:model": "gpt-6.1-terra"
   }
 }
 ```
@@ -450,11 +451,11 @@ You can define multiple AI modes and switch between them easily:
     "ai:endpoint": "http://localhost:11434/v1/chat/completions",
     "ai:apitoken": "ollama"
   },
-  "openai-gpt4o": {
-    "display:name": "GPT-4o",
+  "openai-gpt61-terra": {
+    "display:name": "GPT-6.1 Terra",
     "display:order": 10,
     "ai:provider": "openai",
-    "ai:model": "gpt-4o"
+    "ai:model": "gpt-6.1-terra"
   }
 }
 ```

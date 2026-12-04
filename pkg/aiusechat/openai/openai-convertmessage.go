@@ -188,9 +188,11 @@ func debugPrintReq(req *OpenAIRequest, endpoint string) {
 	}
 }
 
-// buildOpenAIHTTPRequest creates a complete HTTP request for the OpenAI API
-func buildOpenAIHTTPRequest(ctx context.Context, inputs []any, chatOpts uctypes.WaveChatOpts, cont *uctypes.WaveContinueResponse) (*http.Request, error) {
+// buildOpenAIHTTPRequest creates a complete HTTP request for the OpenAI API.
+// Also returns the reasoning summary key when a reasoning summary was requested ("" otherwise).
+func buildOpenAIHTTPRequest(ctx context.Context, inputs []any, chatOpts uctypes.WaveChatOpts, cont *uctypes.WaveContinueResponse) (*http.Request, string, error) {
 	opts := chatOpts.Config
+	var summaryKey string
 
 	// If continuing from premium rate limit, downgrade to default model and medium thinking
 	// (medium is more widely supported than low across different models)
@@ -200,16 +202,16 @@ func buildOpenAIHTTPRequest(ctx context.Context, inputs []any, chatOpts uctypes.
 	}
 
 	if opts.Model == "" {
-		return nil, errors.New("ai:model is required")
+		return nil, "", errors.New("ai:model is required")
 	}
 	if chatOpts.ClientId == "" {
-		return nil, errors.New("chatOpts.ClientId is required")
+		return nil, "", errors.New("chatOpts.ClientId is required")
 	}
 
 	// Set defaults
 	endpoint := opts.Endpoint
 	if endpoint == "" {
-		return nil, errors.New("ai:endpoint is required")
+		return nil, "", errors.New("ai:endpoint is required")
 	}
 
 	maxTokens := opts.MaxTokens
@@ -277,8 +279,9 @@ func buildOpenAIHTTPRequest(ctx context.Context, inputs []any, chatOpts uctypes.
 		reqBody.Reasoning = &ReasoningType{
 			Effort: opts.ThinkingLevel,
 		}
-		if opts.Model == "gpt-5" || opts.Model == "gpt-5.1" {
+		if aiutil.IsOpenAIReasoningModel(opts.Model) && !isReasoningSummaryDisabled(endpoint, opts.Model, opts.APIToken) {
 			reqBody.Reasoning.Summary = "auto"
+			summaryKey = reasoningSummaryKey(endpoint, opts.Model, opts.APIToken)
 		}
 	}
 
@@ -287,12 +290,12 @@ func buildOpenAIHTTPRequest(ctx context.Context, inputs []any, chatOpts uctypes.
 	// Encode request body
 	buf, err := aiutil.JsonEncodeRequestBody(reqBody)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	// Create HTTP request
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, &buf)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	// Set headers
 	req.Header.Set("Content-Type", "application/json")
@@ -317,7 +320,7 @@ func buildOpenAIHTTPRequest(ctx context.Context, inputs []any, chatOpts uctypes.
 		req.Header.Set("X-Wave-RequestType", chatOpts.GetWaveRequestType())
 	}
 
-	return req, nil
+	return req, summaryKey, nil
 }
 
 // convertFileAIMessagePart converts a file AIMessagePart to OpenAI format

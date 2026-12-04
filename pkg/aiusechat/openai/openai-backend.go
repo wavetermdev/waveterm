@@ -4,14 +4,20 @@
 package openai
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -132,7 +138,32 @@ type openAIErrorResponse struct {
 type openAIErrorType struct {
 	Message string `json:"message"`
 	Type    string `json:"type"`
+	Param   string `json:"param"`
 	Code    string `json:"code"`
+}
+
+// endpoint/model/api-token combinations where OpenAI rejected reasoning summaries (e.g. unverified organization)
+var reasoningSummaryDisabled sync.Map
+
+func reasoningSummaryKey(endpoint string, model string, apiToken string) string {
+	tokenHash := sha256.Sum256([]byte(apiToken))
+	return endpoint + "|" + model + "|" + hex.EncodeToString(tokenHash[:8])
+}
+
+func isReasoningSummaryDisabled(endpoint string, model string, apiToken string) bool {
+	_, ok := reasoningSummaryDisabled.Load(reasoningSummaryKey(endpoint, model, apiToken))
+	return ok
+}
+
+func isReasoningSummaryError(body []byte) bool {
+	var errorResp openAIErrorResponse
+	if err := json.Unmarshal(body, &errorResp); err != nil {
+		return false
+	}
+	if errorResp.Error.Param == "reasoning.summary" {
+		return true
+	}
+	return strings.Contains(strings.ToLower(errorResp.Error.Message), "reasoning summar")
 }
 
 func (m *OpenAIChatMessage) GetMessageId() string {
@@ -523,19 +554,14 @@ func RunOpenAIChatStep(
 		}
 	}
 
-	req, err := buildOpenAIHTTPRequest(ctx, inputs, chatOpts, cont)
-	if err != nil {
-		return nil, nil, nil, err
-	}
-
 	httpClient, err := aiutil.MakeHTTPClient(chatOpts.Config.ProxyURL)
 	if err != nil {
 		return nil, nil, nil, err
 	}
 
-	resp, err := httpClient.Do(req)
+	resp, err := sendOpenAIRequest(ctx, httpClient, inputs, chatOpts, cont)
 	if err != nil {
-		return nil, nil, nil, sanitizeHostnameInError(err)
+		return nil, nil, nil, err
 	}
 	defer resp.Body.Close()
 
@@ -575,6 +601,41 @@ func RunOpenAIChatStep(
 
 	stopReason, rtnMessages := handleOpenAIStreamingResp(ctx, sse, decoder, cont, chatOpts)
 	return stopReason, rtnMessages, rateLimitInfo, nil
+}
+
+// sendOpenAIRequest sends the request, retrying once without a reasoning summary if OpenAI rejects it
+func sendOpenAIRequest(ctx context.Context, httpClient *http.Client, inputs []any, chatOpts uctypes.WaveChatOpts, cont *uctypes.WaveContinueResponse) (*http.Response, error) {
+	req, summaryKey, err := buildOpenAIHTTPRequest(ctx, slices.Clone(inputs), chatOpts, cont)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := httpClient.Do(req)
+	if err != nil {
+		return nil, sanitizeHostnameInError(err)
+	}
+	if summaryKey == "" || resp.StatusCode != http.StatusBadRequest {
+		return resp, nil
+	}
+	body, readErr := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if readErr != nil {
+		return nil, fmt.Errorf("openai %s: failed to read error response: %v", resp.Status, readErr)
+	}
+	if isReasoningSummaryError(body) {
+		log.Printf("openai rejected reasoning summary for model %s, retrying without it\n", chatOpts.Config.Model)
+		reasoningSummaryDisabled.Store(summaryKey, true)
+		req, _, err = buildOpenAIHTTPRequest(ctx, slices.Clone(inputs), chatOpts, cont)
+		if err != nil {
+			return nil, err
+		}
+		resp, err = httpClient.Do(req)
+		if err != nil {
+			return nil, sanitizeHostnameInError(err)
+		}
+		return resp, nil
+	}
+	resp.Body = io.NopCloser(bytes.NewReader(body))
+	return resp, nil
 }
 
 // parseOpenAIHTTPError parses OpenAI API HTTP error responses
