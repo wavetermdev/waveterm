@@ -158,9 +158,7 @@ func debugPrintReq(req *OpenAIRequest, endpoint string) {
 	if !wavebase.IsDevMode() {
 		return
 	}
-	if endpoint != uctypes.DefaultAIEndpoint {
-		log.Printf("endpoint: %s\n", endpoint)
-	}
+	log.Printf("endpoint: %s\n", endpoint)
 	var toolNames []string
 	for _, tool := range req.Tools {
 		toolNames = append(toolNames, tool.Name)
@@ -193,13 +191,6 @@ func debugPrintReq(req *OpenAIRequest, endpoint string) {
 func buildOpenAIHTTPRequest(ctx context.Context, inputs []any, chatOpts uctypes.WaveChatOpts, cont *uctypes.WaveContinueResponse) (*http.Request, string, error) {
 	opts := chatOpts.Config
 	var summaryKey string
-
-	// If continuing from premium rate limit, downgrade to default model and medium thinking
-	// (medium is more widely supported than low across different models)
-	if cont != nil && cont.ContinueFromKind == uctypes.StopKindPremiumRateLimit {
-		opts.Model = uctypes.DefaultOpenAIModel
-		opts.ThinkingLevel = uctypes.ThinkingLevelMedium
-	}
 
 	if opts.Model == "" {
 		return nil, "", errors.New("ai:model is required")
@@ -307,18 +298,6 @@ func buildOpenAIHTTPRequest(ctx context.Context, inputs []any, chatOpts uctypes.
 	}
 	req.Header.Set("Accept", "text/event-stream")
 
-	// Only send Wave-specific headers when using Wave provider
-	if opts.Provider == uctypes.AIProvider_Wave {
-		if chatOpts.ClientId != "" {
-			req.Header.Set("X-Wave-ClientId", chatOpts.ClientId)
-		}
-		if chatOpts.ChatId != "" {
-			req.Header.Set("X-Wave-ChatId", chatOpts.ChatId)
-		}
-		req.Header.Set("X-Wave-Version", wavebase.WaveVersion)
-		req.Header.Set("X-Wave-APIType", uctypes.APIType_OpenAIResponses)
-		req.Header.Set("X-Wave-RequestType", chatOpts.GetWaveRequestType())
-	}
 
 	return req, summaryKey, nil
 }
