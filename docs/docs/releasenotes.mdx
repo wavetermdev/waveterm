@@ -8,11 +8,11 @@ sidebar_position: 200
 
 ### v0.14.6 &mdash; Dec 4, 2026
 
-Wave v0.14.6 makes Wave AI bring-your-own-key only, and includes GPT-6 support, new `wsh` tab commands, and dependency updates.
+Wave v0.14.6 removes the Wave-hosted AI provider (Wave AI is now bring-your-own-key only) and includes GPT-6 support and dependency updates.
 
-- **Wave AI is now Bring-Your-Own-Key** - The Wave cloud AI provider, its rate limits, and the telemetry requirement have been removed. Wave AI works with the models you configure (OpenAI, Anthropic, Gemini, OpenRouter, local models, and any OpenAI-compatible endpoint). With no AI modes configured, the AI panel points you to mode configuration. Saved modes that no longer exist fall back to your first configured mode.
-- **GPT-6 Support** - Reasoning summaries are now requested for all OpenAI reasoning models (not just `gpt-5` / `gpt-5.1`)
-- New `wsh tab list` and `wsh tab move` commands for scriptable tab management
+- **Wave AI** - The Wave-hosted AI provider has been removed. Wave AI now uses only the models you configure (your own API keys or local models).
+- GPT-6 support
+- New `wsh tab list` and `wsh tab move` commands
 - `wsh deleteblock` accepts a block reference as a positional argument
 - [bugfix] OSC 8 terminal links now use Wave's web-link handling
 - [bugfix] Preserve `reasoning_content` for DeepSeek chat completions

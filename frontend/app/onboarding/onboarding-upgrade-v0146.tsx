@@ -6,8 +6,8 @@ const UpgradeOnboardingModal_v0_14_6_Content = () => {
         <div className="flex flex-col items-start gap-6 w-full mb-4 unselectable">
             <div className="text-secondary leading-relaxed">
                 <p className="mb-0">
-                    Wave v0.14.6 makes Wave AI bring-your-own-key only, and includes GPT-6 support, a few new{" "}
-                    <code>wsh</code> commands, and dependency updates.
+                    Wave v0.14.6 removes the Wave-hosted AI provider (Wave AI is now bring-your-own-key only) and
+                    includes GPT-6 support and dependency updates.
                 </p>
             </div>
 
@@ -16,15 +16,10 @@ const UpgradeOnboardingModal_v0_14_6_Content = () => {
                     <i className="text-[24px] text-accent fa-solid fa-key"></i>
                 </div>
                 <div className="flex flex-col items-start gap-2 flex-1">
-                    <div className="text-foreground text-base font-semibold leading-[18px]">
-                        Wave AI is now Bring-Your-Own-Key
-                    </div>
+                    <div className="text-foreground text-base font-semibold leading-[18px]">Wave AI</div>
                     <div className="text-secondary leading-5">
-                        The Wave cloud AI provider (and its rate limits and telemetry requirement) has been removed.
-                        Wave AI now works with the models you configure yourself &mdash; OpenAI, Anthropic, Gemini,
-                        OpenRouter, local models, and any OpenAI-compatible endpoint. If you don&apos;t have any AI
-                        modes configured yet, the AI panel will point you to mode configuration. Saved modes that no
-                        longer exist fall back to your first configured mode.
+                        The Wave-hosted AI provider has been removed. Wave AI now uses only the models you configure
+                        (your own API keys or local models).
                     </div>
                 </div>
             </div>
@@ -37,13 +32,9 @@ const UpgradeOnboardingModal_v0_14_6_Content = () => {
                     <div className="text-foreground text-base font-semibold leading-[18px]">Other Changes</div>
                     <div className="text-secondary leading-5">
                         <ul className="list-disc list-outside space-y-1 pl-5">
+                            <li>GPT-6 support</li>
                             <li>
-                                <strong>GPT-6 Support</strong> &mdash; reasoning summaries now show up for all OpenAI
-                                reasoning models
-                            </li>
-                            <li>
-                                New <code>wsh tab list</code> and <code>wsh tab move</code> commands for scriptable tab
-                                management
+                                New <code>wsh tab list</code> and <code>wsh tab move</code> commands
                             </li>
                             <li>
                                 <strong>[bugfix]</strong> OSC 8 terminal links now use Wave&apos;s web-link handling
