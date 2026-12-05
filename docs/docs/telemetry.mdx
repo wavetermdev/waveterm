@@ -24,12 +24,6 @@ Telemetry can be disabled at any time in settings. If not disabled it is sent on
 
 Telemetry can be enabled or disabled on the initial welcome screen when Wave first starts. After setup, telemetry can be disabled by setting the `telemetry:enabled` key to `false` in Wave’s general configuration file.  It can also be disabled using the CLI command `wsh setconfig telemetry:enabled=false`.
 
-:::info
-
-This document outlines the current telemetry system as of v0.11.1. As of v0.12.5, Wave Terminal no longer sends legacy telemetry. The previous telemetry documentation can be found in our [Legacy Telemetry Documentation](./telemetry-old.mdx) for historical reference.
-
-:::
-
 ## Diagnostics Ping
 
 Wave sends a small, anonymous diagnostics ping after the app has been running for a short time and at most once per day thereafter. This is used to estimate active installs and understand which versions are still in use, so we can make informed decisions about ongoing support and deprecations.
