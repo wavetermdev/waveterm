@@ -160,7 +160,7 @@ Using the `openai` provider automatically configures the endpoint and secret nam
 
 The provider automatically sets:
 - `ai:endpoint` to `https://api.openai.com/v1/responses` (or `/v1/chat/completions` for legacy models)
-- `ai:apitype` to `openai-responses` (or `openai-chat` for legacy models like `gpt-4o`)
+- `ai:apitype` to `openai-responses` (or `openai-chat` for older models)
 - `ai:apitokensecretname` to `OPENAI_KEY` (store your OpenAI API key with this name)
 - `ai:capabilities` to `["tools", "images", "pdfs"]` (automatically determined based on model)
 
@@ -271,7 +271,7 @@ NanoGPT is a proxy service that provides access to multiple AI models. You must 
   }
 }
 ```
-For vision-capable models like `openai/gpt-5`, add `"images"` to capabilities.
+For vision-capable models like `openai/gpt-6.2-sol`, add `"images"` to capabilities.
 :::
 
 ### Groq
@@ -323,10 +323,10 @@ For the modern Azure OpenAI API, use the `azure` provider:
 
 ```json
 {
-  "azure-gpt4": {
-    "display:name": "Azure GPT-4",
+  "azure-gpt61-terra": {
+    "display:name": "Azure GPT-6.1 Terra",
     "ai:provider": "azure",
-    "ai:model": "gpt-4",
+    "ai:model": "gpt-6.1-terra",
     "ai:azureresourcename": "your-resource-name"
   }
 }
@@ -341,10 +341,10 @@ The provider automatically sets:
 For Azure providers, you must manually specify `ai:capabilities` based on your model's features. Example:
 ```json
 {
-  "azure-gpt4": {
-    "display:name": "Azure GPT-4",
+  "azure-gpt61-terra": {
+    "display:name": "Azure GPT-6.1 Terra",
     "ai:provider": "azure",
-    "ai:model": "gpt-4",
+    "ai:model": "gpt-6.1-terra",
     "ai:azureresourcename": "your-resource-name",
     "ai:capabilities": ["tools", "images"]
   }
@@ -358,8 +358,8 @@ For legacy Azure deployments, use the `azure-legacy` provider:
 
 ```json
 {
-  "azure-legacy-gpt4": {
-    "display:name": "Azure GPT-4 (Legacy)",
+  "azure-legacy-gpt61-terra": {
+    "display:name": "Azure GPT-6.1 Terra (Legacy)",
     "ai:provider": "azure-legacy",
     "ai:azureresourcename": "your-resource-name",
     "ai:azuredeployment": "your-deployment-name"
