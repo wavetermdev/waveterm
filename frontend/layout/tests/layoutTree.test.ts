@@ -3,7 +3,7 @@
 
 import { assert, test } from "vitest";
 import { newLayoutNode } from "../lib/layoutNode";
-import { computeMoveNode, moveNode } from "../lib/layoutTree";
+import { computeMoveNode, findOrphanedLayoutNodeIds, moveNode } from "../lib/layoutTree";
 import {
     DropDirection,
     LayoutTreeActionType,
@@ -82,4 +82,16 @@ test("computeMove - noop action", () => {
 
     pendingAction = computeMoveNode(treeState, moveAction);
     assert(pendingAction === undefined, "inserting a node to the right of itself should not produce a pendingAction");
+});
+
+test("findOrphanedLayoutNodeIds - finds only blocks absent from tab.blockids", () => {
+    const validNode = newLayoutNode(undefined, undefined, undefined, { blockId: "valid" });
+    const orphanedNode = newLayoutNode(undefined, undefined, undefined, { blockId: "deleted" });
+    const rootNode = newLayoutNode(undefined, undefined, [validNode, orphanedNode]);
+
+    const orphanedIds = findOrphanedLayoutNodeIds(rootNode, new Set(["valid"]));
+
+    assert.deepEqual(orphanedIds, [orphanedNode.id]);
+    assert.deepEqual(findOrphanedLayoutNodeIds(rootNode, new Set(["valid", "deleted"])), []);
+    assert.deepEqual(findOrphanedLayoutNodeIds(undefined, new Set()), []);
 });
