@@ -27,11 +27,11 @@ Here's a basic example using Claude:
 ```json
 {
   "ai@claude-sonnet": {
-    "display:name": "Claude 3 Sonnet",
+    "display:name": "Claude Sonnet 4.5",
     "display:order": 1,
     "ai:*": true,
     "ai:apitype": "anthropic",
-    "ai:model": "claude-3-5-sonnet-latest",
+    "ai:model": "claude-sonnet-4-5",
     "ai:apitoken": "<your anthropic API key>"
   }
 }
@@ -64,11 +64,11 @@ To use Claude models, create a preset like this:
 ```json
 {
   "ai@claude-sonnet": {
-    "display:name": "Claude 3 Sonnet",
+    "display:name": "Claude Sonnet 4.5",
     "display:order": 1,
     "ai:*": true,
     "ai:apitype": "anthropic",
-    "ai:model": "claude-3-5-sonnet-latest",
+    "ai:model": "claude-sonnet-4-5",
     "ai:apitoken": "<your anthropic API key>"
   }
 }
@@ -80,11 +80,11 @@ To use OpenAI's models:
 
 ```json
 {
-  "ai@openai-gpt41": {
-    "display:name": "GPT-4.1",
+  "ai@openai-gpt61-terra": {
+    "display:name": "GPT-6.1 Terra",
     "display:order": 2,
     "ai:*": true,
-    "ai:model": "gpt-4.1",
+    "ai:model": "gpt-6.1-terra",
     "ai:apitoken": "<your OpenAI API key>"
   }
 }
@@ -116,8 +116,8 @@ To connect to Azure AI services:
 
 ```json
 {
-  "ai@azure-gpt4": {
-    "display:name": "Azure GPT-4",
+  "ai@azure-gpt61-terra": {
+    "display:name": "Azure GPT-6.1 Terra",
     "display:order": 4,
     "ai:*": true,
     "ai:apitype": "azure",
@@ -153,12 +153,12 @@ To use Google's Gemini models from [Google AI Studio](https://aistudio.google.co
 
 ```json
 {
-  "ai@gemini-2.0": {
-    "display:name": "Gemini 2.0",
+  "ai@gemini-3.5-flash": {
+    "display:name": "Gemini 3.5 Flash",
     "display:order": 6,
     "ai:*": true,
     "ai:apitype": "google",
-    "ai:model": "gemini-2.0-flash-exp",
+    "ai:model": "gemini-3.5-flash",
     "ai:apitoken": "<your Google AI API key>"
   }
 }
@@ -188,18 +188,18 @@ You can define multiple presets in your `ai.json` file:
 ```json
 {
   "ai@claude-sonnet": {
-    "display:name": "Claude 3 Sonnet",
+    "display:name": "Claude Sonnet 4.5",
     "display:order": 1,
     "ai:*": true,
     "ai:apitype": "anthropic",
-    "ai:model": "claude-3-5-sonnet-latest",
+    "ai:model": "claude-sonnet-4-5",
     "ai:apitoken": "<your anthropic API key>"
   },
-  "ai@openai-gpt41": {
-    "display:name": "GPT-4.1",
+  "ai@openai-gpt61-terra": {
+    "display:name": "GPT-6.1 Terra",
     "display:order": 2,
     "ai:*": true,
-    "ai:model": "gpt-4.1",
+    "ai:model": "gpt-6.1-terra",
     "ai:apitoken": "<your OpenAI API key>"
   },
   "ai@ollama-llama": {
@@ -239,11 +239,11 @@ If you need to route AI requests through an HTTP proxy, you can add the `ai:prox
 ```json
 {
   "ai@claude-with-proxy": {
-    "display:name": "Claude 3 Sonnet (via Proxy)",
+    "display:name": "Claude Sonnet 4.5 (via Proxy)",
     "display:order": 1,
     "ai:*": true,
     "ai:apitype": "anthropic",
-    "ai:model": "claude-3-5-sonnet-latest",
+    "ai:model": "claude-sonnet-4-5",
     "ai:apitoken": "<your anthropic API key>",
     "ai:proxyurl": "http://proxy.example.com:8080"
   }
