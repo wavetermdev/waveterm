@@ -23,6 +23,7 @@
             "groq",
             "openrouter",
             "nanogpt",
+            "morse",
             "openai",
             "azure",
             "azure-legacy",

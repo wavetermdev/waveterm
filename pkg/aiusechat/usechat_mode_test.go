@@ -26,6 +26,22 @@ func TestApplyProviderDefaultsGroq(t *testing.T) {
 	}
 }
 
+func TestApplyProviderDefaultsMorse(t *testing.T) {
+	config := wconfig.AIModeConfigType{
+		Provider: uctypes.AIProvider_Morse,
+	}
+	applyProviderDefaults(&config)
+	if config.APIType != uctypes.APIType_OpenAIChat {
+		t.Fatalf("expected API type %q, got %q", uctypes.APIType_OpenAIChat, config.APIType)
+	}
+	if config.Endpoint != MorseChatEndpoint {
+		t.Fatalf("expected endpoint %q, got %q", MorseChatEndpoint, config.Endpoint)
+	}
+	if config.APITokenSecretName != MorseAPITokenSecretName {
+		t.Fatalf("expected API token secret name %q, got %q", MorseAPITokenSecretName, config.APITokenSecretName)
+	}
+}
+
 func TestApplyProviderDefaultsKeepsProxyURL(t *testing.T) {
 	config := wconfig.AIModeConfigType{
 		Provider: uctypes.AIProvider_OpenAI,
