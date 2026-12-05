@@ -186,7 +186,6 @@ function makeMockGlobalAtoms(
         modalOpen: atom(false) as any,
         allConnStatus: atom([] as ConnStatus[]),
         reinitVersion: atom(0) as any,
-        waveAIRateLimitInfoAtom: atom(null) as any,
     };
     if (!atomOverrides) {
         return defaults;

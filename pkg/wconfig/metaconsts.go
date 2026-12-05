@@ -36,7 +36,6 @@ const (
 	ConfigKey_AiFontSize                     = "ai:fontsize"
 	ConfigKey_AiFixedFontSize                = "ai:fixedfontsize"
 
-	ConfigKey_WaveAiShowCloudModes           = "waveai:showcloudmodes"
 	ConfigKey_WaveAiDefaultMode              = "waveai:defaultmode"
 
 	ConfigKey_TermClear                      = "term:*"

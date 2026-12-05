@@ -26,7 +26,7 @@ type UseChatBackend interface {
 		sseHandler *sse.SSEHandlerCh,
 		chatOpts uctypes.WaveChatOpts,
 		cont *uctypes.WaveContinueResponse,
-	) (*uctypes.WaveStopReason, []uctypes.GenAIMessage, *uctypes.RateLimitInfo, error)
+	) (*uctypes.WaveStopReason, []uctypes.GenAIMessage, error)
 
 	// UpdateToolUseData updates the tool use data for a specific tool call in the chat.
 	// This is used to update the UI state for tool execution (approval status, results, etc.)
@@ -85,13 +85,13 @@ func (b *openaiResponsesBackend) RunChatStep(
 	sseHandler *sse.SSEHandlerCh,
 	chatOpts uctypes.WaveChatOpts,
 	cont *uctypes.WaveContinueResponse,
-) (*uctypes.WaveStopReason, []uctypes.GenAIMessage, *uctypes.RateLimitInfo, error) {
-	stopReason, msgs, rateLimitInfo, err := openai.RunOpenAIChatStep(ctx, sseHandler, chatOpts, cont)
+) (*uctypes.WaveStopReason, []uctypes.GenAIMessage, error) {
+	stopReason, msgs, err := openai.RunOpenAIChatStep(ctx, sseHandler, chatOpts, cont)
 	var genMsgs []uctypes.GenAIMessage
 	for _, msg := range msgs {
 		genMsgs = append(genMsgs, msg)
 	}
-	return stopReason, genMsgs, rateLimitInfo, err
+	return stopReason, genMsgs, err
 }
 
 func (b *openaiResponsesBackend) UpdateToolUseData(chatId string, toolCallId string, toolUseData uctypes.UIMessageDataToolUse) error {
@@ -143,13 +143,13 @@ func (b *openaiCompletionsBackend) RunChatStep(
 	sseHandler *sse.SSEHandlerCh,
 	chatOpts uctypes.WaveChatOpts,
 	cont *uctypes.WaveContinueResponse,
-) (*uctypes.WaveStopReason, []uctypes.GenAIMessage, *uctypes.RateLimitInfo, error) {
-	stopReason, msgs, rateLimitInfo, err := openaichat.RunChatStep(ctx, sseHandler, chatOpts, cont)
+) (*uctypes.WaveStopReason, []uctypes.GenAIMessage, error) {
+	stopReason, msgs, err := openaichat.RunChatStep(ctx, sseHandler, chatOpts, cont)
 	var genMsgs []uctypes.GenAIMessage
 	for _, msg := range msgs {
 		genMsgs = append(genMsgs, msg)
 	}
-	return stopReason, genMsgs, rateLimitInfo, err
+	return stopReason, genMsgs, err
 }
 
 func (b *openaiCompletionsBackend) UpdateToolUseData(chatId string, toolCallId string, toolUseData uctypes.UIMessageDataToolUse) error {
@@ -184,12 +184,12 @@ func (b *anthropicBackend) RunChatStep(
 	sseHandler *sse.SSEHandlerCh,
 	chatOpts uctypes.WaveChatOpts,
 	cont *uctypes.WaveContinueResponse,
-) (*uctypes.WaveStopReason, []uctypes.GenAIMessage, *uctypes.RateLimitInfo, error) {
-	stopReason, msg, rateLimitInfo, err := anthropic.RunAnthropicChatStep(ctx, sseHandler, chatOpts, cont)
+) (*uctypes.WaveStopReason, []uctypes.GenAIMessage, error) {
+	stopReason, msg, err := anthropic.RunAnthropicChatStep(ctx, sseHandler, chatOpts, cont)
 	if msg == nil {
-		return stopReason, nil, rateLimitInfo, err
+		return stopReason, nil, err
 	}
-	return stopReason, []uctypes.GenAIMessage{msg}, rateLimitInfo, err
+	return stopReason, []uctypes.GenAIMessage{msg}, err
 }
 
 func (b *anthropicBackend) UpdateToolUseData(chatId string, toolCallId string, toolUseData uctypes.UIMessageDataToolUse) error {
@@ -228,12 +228,12 @@ func (b *geminiBackend) RunChatStep(
 	sseHandler *sse.SSEHandlerCh,
 	chatOpts uctypes.WaveChatOpts,
 	cont *uctypes.WaveContinueResponse,
-) (*uctypes.WaveStopReason, []uctypes.GenAIMessage, *uctypes.RateLimitInfo, error) {
-	stopReason, msg, rateLimitInfo, err := gemini.RunGeminiChatStep(ctx, sseHandler, chatOpts, cont)
+) (*uctypes.WaveStopReason, []uctypes.GenAIMessage, error) {
+	stopReason, msg, err := gemini.RunGeminiChatStep(ctx, sseHandler, chatOpts, cont)
 	if msg == nil {
-		return stopReason, nil, rateLimitInfo, err
+		return stopReason, nil, err
 	}
-	return stopReason, []uctypes.GenAIMessage{msg}, rateLimitInfo, err
+	return stopReason, []uctypes.GenAIMessage{msg}, err
 }
 
 func (b *geminiBackend) UpdateToolUseData(chatId string, toolCallId string, toolUseData uctypes.UIMessageDataToolUse) error {
