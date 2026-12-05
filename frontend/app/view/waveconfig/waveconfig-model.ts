@@ -119,7 +119,6 @@ const deprecatedConfigFiles: ConfigFile[] = [
         path: "presets/ai.json",
         language: "json",
         deprecated: true,
-        docsUrl: "https://docs.waveterm.dev/ai-presets",
         validator: validateAiJson,
         hasJsonView: true,
     },

@@ -76,7 +76,6 @@ Wave 的介面由可自由排列的「區塊（Block）」組成。你可以將�
 - OpenAI（GPT 系列）
 - Anthropic Claude
 - Azure OpenAI
-- Perplexity
 - Ollama（本地模型）
 
 ### 📦 Command Blocks（命令區塊）
