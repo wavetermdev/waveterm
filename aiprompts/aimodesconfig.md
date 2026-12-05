@@ -6,7 +6,6 @@ Wave Terminal's AI modes configuration system allows users to define custom AI a
 
 **Key Design Decisions:**
 - Visual editor works on **valid JSON only** - if JSON is invalid, fall back to JSON editor
-- Default modes (`waveai@quick`, `waveai@balanced`, `waveai@deep`) are **read-only** in visual editor
 - Edits modify the **in-memory JSON directly** - changes saved via existing save button
 - Mode keys are **auto-generated** from provider + model or random ID (last 4-6 chars)
 - Secrets use **fixed naming convention** per provider (e.g., `OPENAI_KEY`, `OPENROUTER_KEY`)
@@ -54,7 +53,7 @@ type AIModeConfigType struct {
 
 **Storage:** `FullConfigType.WaveAIModes` - `map[string]AIModeConfigType`
 
-Keys follow pattern: `provider@modename` (e.g., `waveai@quick`, `openai@gpt4`)
+Keys follow pattern: `provider@modename` (e.g., `openai@gpt4`)
 
 ### Provider Types & Defaults
 
@@ -95,10 +94,7 @@ Keys follow pattern: `provider@modename` (e.g., `waveai@quick`, `openai@gpt4`)
 
 **Location:** `pkg/wconfig/defaultconfig/waveai.json`
 
-Ships with three Wave AI modes:
-- `waveai@quick` - Fast responses (gpt-5-mini, low thinking)
-- `waveai@balanced` - Balanced (gpt-5.1, low thinking) [premium]
-- `waveai@deep` - Maximum capability (gpt-5.1, medium thinking) [premium]
+Ships empty (`{}`). Wave AI is BYOK-only, so users add their own modes. With no modes configured, the AI panel shows a placeholder pointing to `waveai.json`.
 
 ### Current UI State
 
@@ -668,7 +664,7 @@ const [secretModalProvider, setSecretModalProvider] = useState<string>("");
 
 1. **JSON Sync:** Parse/stringify from `fileContentAtom` on every read/write
 2. **Validation:** Validate on blur or before updating JSON
-3. **Built-in Detection:** Check if key starts with `waveai@` → read-only
+3. **No built-in modes:** all modes are user-defined, so none are read-only
 4. **Type Safety:** Use `AIModeConfigType` from gotypes.d.ts
 5. **State Management:**
    - Model atoms for shared state (`fileContentAtom`, `hasEditedAtom`)

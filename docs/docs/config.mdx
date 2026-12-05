@@ -55,7 +55,7 @@ wsh editconfig
 | ai:orgid                             | string   |                                                                                                                                                                                                                                                               |
 | ai:maxtokens                         | int      | max tokens to pass to API                                                                                                                                                     |
 | ai:timeoutms                         | int      | timeout (in milliseconds) for AI calls                                                                                                                                        |
-| ai:proxyurl                          | string   | HTTP proxy URL for AI API requests (does not apply to Wave Cloud AI)                                                                                                          |
+| ai:proxyurl                          | string   | HTTP proxy URL for AI API requests                                                                                                          |
 | conn:askbeforewshinstall             | bool     | set to false to disable popup asking if you want to install wsh extensions on new machines                                                                                                                                                                    |
 | conn:localhostdisplayname <VersionBadge version="v0.14" />           | string   | override the display name for localhost in the UI (e.g., set to "My Laptop" or "Local", or set to empty string to hide the name)                                                                                                                                                                       |
 | term:fontsize                        | float    | the fontsize for the terminal block                                                                                                                                                                                                                           |
@@ -157,8 +157,6 @@ For reference, this is the current default configuration (v0.14.0):
     "term:cursorblink": false,
     "term:copyonselect": true,
     "term:durable": false,
-    "waveai:showcloudmodes": true,
-    "waveai:defaultmode": "waveai@balanced",
     "preview:defaultsort": "name"
 }
 ```
