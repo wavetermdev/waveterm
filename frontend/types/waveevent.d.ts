@@ -25,6 +25,7 @@ declare global {
         | "waveai:modeconfig"
         | "block:jobstatus"
         | "badge"
+        | "excalidraw:pushscene"
     ;
 
     type WaveEvent = {
@@ -51,7 +52,8 @@ declare global {
         { event: "tsunami:updatemeta"; data?: AppMeta; } | 
         { event: "waveai:modeconfig"; data?: AIModeConfigUpdate; } | 
         { event: "block:jobstatus"; data?: BlockJobStatusData; } | 
-        { event: "badge"; data?: BadgeEvent; }
+        { event: "badge"; data?: BadgeEvent; } | 
+        { event: "excalidraw:pushscene"; data?: CommandExcalidrawPushData; }
     );
 
 }
