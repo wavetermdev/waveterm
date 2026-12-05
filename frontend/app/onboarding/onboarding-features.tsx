@@ -55,9 +55,19 @@ export const WaveAIPage = ({ onNext, onSkip }: { onNext: () => void; onSkip: () 
 
                         <div className="flex flex-col items-start gap-4 text-secondary">
                             <p>
-                                Wave AI is your terminal assistant with context. I can read your terminal output,
-                                analyze widgets, read/write files, and help you solve problems faster.
+                                Wave AI is your terminal assistant with context. It can read your terminal output,
+                                analyze widgets, read/write files, and help you solve problems faster. It works with
+                                your own API keys or local models.
                             </p>
+
+                            <div className="flex items-start gap-3 w-full">
+                                <i className="fa fa-key text-accent text-lg mt-1 flex-shrink-0" />
+                                <p>
+                                    Bring your own API keys (OpenAI, Claude, Gemini, and more) or run local models with
+                                    Ollama, LM Studio, and other OpenAI-compatible providers. Add a model in the AI
+                                    panel&apos;s mode settings to get started.
+                                </p>
+                            </div>
 
                             <div className="flex items-start gap-3 w-full">
                                 <i className="fa fa-sparkles text-accent text-lg mt-1 flex-shrink-0" />
@@ -79,14 +89,6 @@ export const WaveAIPage = ({ onNext, onSkip }: { onNext: () => void; onSkip: () 
                                         {shortcutKey}
                                     </span>{" "}
                                     to quickly toggle
-                                </p>
-                            </div>
-
-                            <div className="flex items-start gap-3 w-full">
-                                <i className="fa fa-key text-accent text-lg mt-1 flex-shrink-0" />
-                                <p>
-                                    Bring your own API keys or run local models with Ollama, LM Studio, and other
-                                    OpenAI-compatible providers
                                 </p>
                             </div>
 
