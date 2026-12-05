@@ -38,6 +38,7 @@ jobs:
                   sudo apt-get update
                   sudo apt-get install --no-install-recommends -y libarchive-tools libopenjp2-tools rpm squashfs-tools
                   sudo snap install snapcraft --classic --channel=8.x/stable
+                  sudo snap install core22
                   sudo snap install lxd
                   sudo lxd init --auto
                   sudo snap refresh
