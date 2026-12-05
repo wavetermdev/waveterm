@@ -26,6 +26,7 @@ import {
     LayoutTreeResizeNodeAction,
     LayoutTreeState,
     LayoutTreeSwapNodeAction,
+    LayoutNode,
     MoveOperation,
 } from "./types";
 
@@ -349,6 +350,29 @@ export function swapNode(layoutState: LayoutTreeState, action: LayoutTreeSwapNod
 
     parentNode1.children[parentNode1Index] = node2;
     parentNode2.children[parentNode2Index] = node1;
+}
+
+export function findOrphanedLayoutNodeIds(
+    rootNode: LayoutNode | undefined,
+    validBlockIds: Set<string>
+): string[] {
+    const orphanedNodeIds: string[] = [];
+
+    const visit = (node: LayoutNode) => {
+        const blockId = node.data?.blockId;
+        const isLeaf = (node.children?.length ?? 0) === 0;
+        if (isLeaf && blockId && !validBlockIds.has(blockId)) {
+            orphanedNodeIds.push(node.id);
+        }
+        for (const child of node.children ?? []) {
+            visit(child);
+        }
+    };
+
+    if (rootNode) {
+        visit(rootNode);
+    }
+    return orphanedNodeIds;
 }
 
 export function deleteNode(layoutState: LayoutTreeState, action: LayoutTreeDeleteNodeAction) {

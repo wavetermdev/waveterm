@@ -16,6 +16,7 @@ import {
     clearTree,
     computeMoveNode,
     deleteNode,
+    findOrphanedLayoutNodeIds,
     focusNode,
     insertNode,
     insertNodeAtIndex,
@@ -410,6 +411,7 @@ export class LayoutModel {
 
     private async cleanupOrphanedBlocks() {
         const tab = this.getter(this.tabAtom);
+        const validBlockIds = new Set(tab.blockids || []);
         const layoutBlockIds = new Set<string>();
 
         if (this.treeState.rootNode == null) {
@@ -421,6 +423,17 @@ export class LayoutModel {
                 layoutBlockIds.add(node.data.blockId);
             }
         });
+
+        const orphanedNodeIds = findOrphanedLayoutNodeIds(this.treeState.rootNode, validBlockIds);
+        for (const nodeId of orphanedNodeIds.reverse()) {
+            console.log("Cleaning up layout node for deleted block:", nodeId);
+            this.treeReducer({ type: LayoutTreeActionType.DeleteNode, nodeId }, false);
+        }
+        if (orphanedNodeIds.length > 0) {
+            this.updateTree();
+            this.setter(this.localTreeStateAtom, { ...this.treeState });
+            this.persistToBackend();
+        }
 
         for (const blockId of tab.blockids || []) {
             if (!layoutBlockIds.has(blockId)) {
