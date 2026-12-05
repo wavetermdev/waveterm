@@ -35,7 +35,7 @@ Wave는 macOS, Linux, Windows에서 동작하는 오픈소스 AI 통합 터미�
 - 구문 강조와 최신 편집 기능을 제공하는 원격 파일 편집용 내장 에디터
 - 원격 파일용 풍부한 미리보기 시스템 (Markdown, 이미지, 동영상, PDF, CSV, 디렉터리)
 - 블록 단위 빠른 전체 화면 토글 - 터미널/에디터/미리보기를 크게 보고 즉시 멀티 블록 보기로 복귀
-- 다중 모델을 지원하는 AI 채팅 위젯 (OpenAI, Claude, Azure, Perplexity, Ollama)
+- 다중 모델을 지원하는 AI 채팅 위젯 (OpenAI, Claude, Azure, Ollama)
 - 개별 명령을 분리하고 모니터링할 수 있는 Command Blocks
 - 한 번의 클릭으로 원격 연결 및 전체 터미널/파일 시스템 접근
 - 네이티브 시스템 백엔드를 사용하는 안전한 시크릿 저장 - API 키와 자격 증명을 로컬에 저장하고 SSH 세션 간 공유
