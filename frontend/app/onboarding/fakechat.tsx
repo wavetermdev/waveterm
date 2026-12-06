@@ -37,7 +37,7 @@ const chatConfigs: ChatConfig[] = [
 - **pkg/:** backend packages
   - \`wcore/\`: startup coordination, initial data, window/workspace creation
   - \`web/\`: HTTP+WS servers, Unix listener
-  - \`waveai/\`: AI backends (OpenAI, Anthropic, Google, Perplexity)
+  - \`waveai/\`: AI backends (OpenAI, Anthropic, Google)
   - \`wshrpc\`, \`wshutil\`, \`wslconn\`, \`remote/*\`: local/remote RPC, WSL, SSH, fileshare
   - \`wstore/\`: persistent store (SQLite via sqlx); \`waveobj/\`: object model
   - \`filestore/\`: local file cache/storage

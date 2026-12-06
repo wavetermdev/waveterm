@@ -2,7 +2,7 @@
 
 ## Overview
 
-Wave AI is a chat-based AI assistant feature integrated into Wave Terminal. It provides a conversational interface for interacting with various AI providers (OpenAI, Anthropic, Perplexity, Google, and Wave's cloud proxy) through a unified streaming architecture. The feature is implemented as a block view within Wave Terminal's modular system.
+Wave AI is a chat-based AI assistant feature integrated into Wave Terminal. It provides a conversational interface for interacting with various AI providers (OpenAI, Anthropic, and Google) through a unified streaming architecture. The feature is implemented as a block view within Wave Terminal's modular system.
 
 ## Architecture Components
 
@@ -116,18 +116,7 @@ type AIBackend interface {
   - Usage token tracking
 - **Events**: `message_start`, `content_block_delta`, `message_stop`, etc.
 
-**3. WaveAICloudBackend** (`cloudbackend.go`)
-- **Provider**: Wave's cloud proxy service
-- **Transport**: WebSocket connection to Wave cloud
-- **Features**: 
-  - Fallback when no API token/baseURL provided
-  - Built-in rate limiting and abuse protection
-
-**4. PerplexityBackend** (`perplexitybackend.go`)
-- **Provider**: Perplexity AI
-- **Implementation**: Similar to OpenAI backend
-
-**5. GoogleBackend** (`googlebackend.go`)
+**4. GoogleBackend** (`googlebackend.go`)
 - **Provider**: Google AI (Gemini)
 - **Implementation**: Custom integration for Google's API
 
@@ -139,16 +128,10 @@ func RunAICommand(ctx context.Context, request wshrpc.WaveAIStreamRequest) chan 
     switch request.Opts.APIType {
     case "anthropic":
         backend = AnthropicBackend{}
-    case "perplexity":
-        backend = PerplexityBackend{}
     case "google":
         backend = GoogleBackend{}
     default:
-        if IsCloudAIRequest(request.Opts) {
-            backend = WaveAICloudBackend{}
-        } else {
-            backend = OpenAIBackend{}
-        }
+        backend = OpenAIBackend{}
     }
     return backend.StreamCompletion(ctx, request)
 }
@@ -300,7 +283,7 @@ type WaveAIPromptMessageType struct {
 
 **Configuration Keys**:
 - `ai:model` - AI model name
-- `ai:apitype` - Provider type (openai, anthropic, perplexity, google)
+- `ai:apitype` - Provider type (openai, anthropic, google)
 - `ai:apitoken` - API authentication token
 - `ai:baseurl` - Custom API endpoint
 - `ai:proxyurl` - HTTP proxy URL
@@ -313,10 +296,9 @@ type WaveAIPromptMessageType struct {
 
 The UI automatically detects and displays the active provider:
 
-- **Cloud**: Wave's proxy (no token/baseURL)
 - **Local**: localhost/127.0.0.1 endpoints
 - **Remote**: External API endpoints
-- **Provider-specific**: Anthropic, Perplexity with custom icons
+- **Provider-specific**: Anthropic with custom icons
 
 ### Performance Considerations
 
@@ -345,7 +327,6 @@ The UI automatically detects and displays the active provider:
 #### Request Validation
 
 - **Input Sanitization**: User input validated before sending
-- **Rate Limiting**: Cloud backend includes built-in rate limiting
 - **Error Filtering**: Sensitive error details filtered from UI
 
 ### Extension Points

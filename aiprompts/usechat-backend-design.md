@@ -166,7 +166,6 @@ data: [DONE]
 - **OpenAI**: Already SSE → direct proxy (no conversion needed)
 - **Anthropic**: Already SSE → direct proxy (minimal field mapping)
 - **Google**: Already streaming → direct proxy
-- **Perplexity**: OpenAI-compatible → direct proxy
 - **Wave Cloud**: WebSocket → **requires conversion** (only one needing transformation)
 
 **Error Format:**
@@ -211,7 +210,7 @@ func (s *WshServer) HandleAIChat(w http.ResponseWriter, r *http.Request) {
     
     // 5. Route to provider and stream directly
     switch aiOpts.APIType {
-    case "openai", "perplexity":
+    case "openai":
         // Direct proxy - these are already SSE compatible
         streamDirectSSE(w, r.Context(), aiOpts, req.Messages)
     case "anthropic":

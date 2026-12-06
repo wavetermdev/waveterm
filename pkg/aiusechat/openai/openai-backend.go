@@ -4,15 +4,20 @@
 package openai
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
-	"net/url"
+	"slices"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -24,24 +29,6 @@ import (
 	"github.com/wavetermdev/waveterm/pkg/util/utilfn"
 	"github.com/wavetermdev/waveterm/pkg/web/sse"
 )
-
-// sanitizeHostnameInError removes the Wave cloud hostname from error messages
-func sanitizeHostnameInError(err error) error {
-	if err == nil {
-		return nil
-	}
-
-	errStr := err.Error()
-	parsedURL, parseErr := url.Parse(uctypes.DefaultAIEndpoint)
-	if parseErr == nil && parsedURL.Host != "" {
-		if strings.Contains(errStr, parsedURL.Host) {
-			errStr = strings.ReplaceAll(errStr, uctypes.DefaultAIEndpoint, "AI service")
-			errStr = strings.ReplaceAll(errStr, parsedURL.Host, "host")
-		}
-	}
-
-	return fmt.Errorf("%s", errStr)
-}
 
 // ---------- OpenAI wire types (subset) ----------
 
@@ -133,7 +120,32 @@ type openAIErrorResponse struct {
 type openAIErrorType struct {
 	Message string `json:"message"`
 	Type    string `json:"type"`
+	Param   string `json:"param"`
 	Code    string `json:"code"`
+}
+
+// endpoint/model/api-token combinations where OpenAI rejected reasoning summaries (e.g. unverified organization)
+var reasoningSummaryDisabled sync.Map
+
+func reasoningSummaryKey(endpoint string, model string, apiToken string) string {
+	tokenHash := sha256.Sum256([]byte(apiToken))
+	return endpoint + "|" + model + "|" + hex.EncodeToString(tokenHash[:8])
+}
+
+func isReasoningSummaryDisabled(endpoint string, model string, apiToken string) bool {
+	_, ok := reasoningSummaryDisabled.Load(reasoningSummaryKey(endpoint, model, apiToken))
+	return ok
+}
+
+func isReasoningSummaryError(body []byte) bool {
+	var errorResp openAIErrorResponse
+	if err := json.Unmarshal(body, &errorResp); err != nil {
+		return false
+	}
+	if errorResp.Error.Param == "reasoning.summary" {
+		return true
+	}
+	return strings.Contains(strings.ToLower(errorResp.Error.Message), "reasoning summar")
 }
 
 func (m *OpenAIChatMessage) GetMessageId() string {
@@ -473,26 +485,26 @@ func RunOpenAIChatStep(
 	sse *sse.SSEHandlerCh,
 	chatOpts uctypes.WaveChatOpts,
 	cont *uctypes.WaveContinueResponse,
-) (*uctypes.WaveStopReason, []*OpenAIChatMessage, *uctypes.RateLimitInfo, error) {
+) (*uctypes.WaveStopReason, []*OpenAIChatMessage, error) {
 	if sse == nil {
-		return nil, nil, nil, errors.New("sse handler is nil")
+		return nil, nil, errors.New("sse handler is nil")
 	}
 
 	// Get chat from store
 	chat := chatstore.DefaultChatStore.Get(chatOpts.ChatId)
 	if chat == nil {
-		return nil, nil, nil, fmt.Errorf("chat not found: %s", chatOpts.ChatId)
+		return nil, nil, fmt.Errorf("chat not found: %s", chatOpts.ChatId)
 	}
 
 	// Validate that chatOpts.Config match the chat's stored configuration
 	if chat.APIType != chatOpts.Config.APIType {
-		return nil, nil, nil, fmt.Errorf("API type mismatch: chat has %s, chatOpts has %s", chat.APIType, chatOpts.Config.APIType)
+		return nil, nil, fmt.Errorf("API type mismatch: chat has %s, chatOpts has %s", chat.APIType, chatOpts.Config.APIType)
 	}
 	if !uctypes.AreModelsCompatible(chat.APIType, chat.Model, chatOpts.Config.Model) {
-		return nil, nil, nil, fmt.Errorf("model mismatch: chat has %s, chatOpts has %s", chat.Model, chatOpts.Config.Model)
+		return nil, nil, fmt.Errorf("model mismatch: chat has %s, chatOpts has %s", chat.Model, chatOpts.Config.Model)
 	}
 	if chat.APIVersion != chatOpts.Config.APIVersion {
-		return nil, nil, nil, fmt.Errorf("API version mismatch: chat has %s, chatOpts has %s", chat.APIVersion, chatOpts.Config.APIVersion)
+		return nil, nil, fmt.Errorf("API version mismatch: chat has %s, chatOpts has %s", chat.APIVersion, chatOpts.Config.APIVersion)
 	}
 
 	// Context with timeout if provided.
@@ -505,7 +517,7 @@ func RunOpenAIChatStep(
 	// Validate continuation if provided
 	if cont != nil {
 		if !uctypes.AreModelsCompatible(chat.APIType, chatOpts.Config.Model, cont.Model) {
-			return nil, nil, nil, fmt.Errorf("cannot continue with a different model, model:%q, cont-model:%q", chatOpts.Config.Model, cont.Model)
+			return nil, nil, fmt.Errorf("cannot continue with a different model, model:%q, cont-model:%q", chatOpts.Config.Model, cont.Model)
 		}
 	}
 
@@ -515,7 +527,7 @@ func RunOpenAIChatStep(
 		// Cast to OpenAIChatMessage
 		chatMsg, ok := genMsg.(*OpenAIChatMessage)
 		if !ok {
-			return nil, nil, nil, fmt.Errorf("expected OpenAIChatMessage, got %T", genMsg)
+			return nil, nil, fmt.Errorf("expected OpenAIChatMessage, got %T", genMsg)
 		}
 
 		// Convert to appropriate input type based on what's populated
@@ -531,45 +543,20 @@ func RunOpenAIChatStep(
 		}
 	}
 
-	req, err := buildOpenAIHTTPRequest(ctx, inputs, chatOpts, cont)
-	if err != nil {
-		return nil, nil, nil, err
-	}
-
 	httpClient, err := aiutil.MakeHTTPClient(chatOpts.Config.ProxyURL)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, err
 	}
 
-	resp, err := httpClient.Do(req)
+	resp, err := sendOpenAIRequest(ctx, httpClient, inputs, chatOpts, cont)
 	if err != nil {
-		return nil, nil, nil, sanitizeHostnameInError(err)
+		return nil, nil, err
 	}
 	defer resp.Body.Close()
 
-	// Parse rate limit info from header if present (do this before error check)
-	rateLimitInfo := uctypes.ParseRateLimitHeader(resp.Header.Get("X-Wave-RateLimit"))
-
 	ct := resp.Header.Get("Content-Type")
 	if resp.StatusCode != http.StatusOK || !strings.HasPrefix(ct, "text/event-stream") {
-		// Handle 429 rate limit with special logic
-		if resp.StatusCode == http.StatusTooManyRequests && rateLimitInfo != nil {
-			if rateLimitInfo.PReq == 0 && rateLimitInfo.Req > 0 {
-				// Premium requests exhausted, but regular requests available
-				stopReason := &uctypes.WaveStopReason{
-					Kind: uctypes.StopKindPremiumRateLimit,
-				}
-				return stopReason, nil, rateLimitInfo, nil
-			}
-			if rateLimitInfo.Req == 0 {
-				// All requests exhausted
-				stopReason := &uctypes.WaveStopReason{
-					Kind: uctypes.StopKindRateLimit,
-				}
-				return stopReason, nil, rateLimitInfo, nil
-			}
-		}
-		return nil, nil, rateLimitInfo, parseOpenAIHTTPError(resp)
+		return nil, nil, parseOpenAIHTTPError(resp)
 	}
 
 	// At this point we have a valid SSE stream, so setup SSE handling
@@ -582,7 +569,42 @@ func RunOpenAIChatStep(
 	decoder := eventsource.NewDecoder(resp.Body)
 
 	stopReason, rtnMessages := handleOpenAIStreamingResp(ctx, sse, decoder, cont, chatOpts)
-	return stopReason, rtnMessages, rateLimitInfo, nil
+	return stopReason, rtnMessages, nil
+}
+
+// sendOpenAIRequest sends the request, retrying once without a reasoning summary if OpenAI rejects it
+func sendOpenAIRequest(ctx context.Context, httpClient *http.Client, inputs []any, chatOpts uctypes.WaveChatOpts, cont *uctypes.WaveContinueResponse) (*http.Response, error) {
+	req, summaryKey, err := buildOpenAIHTTPRequest(ctx, slices.Clone(inputs), chatOpts, cont)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := httpClient.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	if summaryKey == "" || resp.StatusCode != http.StatusBadRequest {
+		return resp, nil
+	}
+	body, readErr := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if readErr != nil {
+		return nil, fmt.Errorf("openai %s: failed to read error response: %v", resp.Status, readErr)
+	}
+	if isReasoningSummaryError(body) {
+		log.Printf("openai rejected reasoning summary for model %s, retrying without it\n", chatOpts.Config.Model)
+		reasoningSummaryDisabled.Store(summaryKey, true)
+		req, _, err = buildOpenAIHTTPRequest(ctx, slices.Clone(inputs), chatOpts, cont)
+		if err != nil {
+			return nil, err
+		}
+		resp, err = httpClient.Do(req)
+		if err != nil {
+			return nil, err
+		}
+		return resp, nil
+	}
+	resp.Body = io.NopCloser(bytes.NewReader(body))
+	return resp, nil
 }
 
 // parseOpenAIHTTPError parses OpenAI API HTTP error responses
@@ -598,12 +620,6 @@ func parseOpenAIHTTPError(resp *http.Response) error {
 	var errorResp openAIErrorResponse
 	if err := json.Unmarshal(body, &errorResp); err == nil && errorResp.Error.Message != "" {
 		return fmt.Errorf("openai %s: %s", resp.Status, errorResp.Error.Message)
-	}
-
-	// Try to parse as proxy error format
-	var proxyErr uctypes.ProxyErrorResponse
-	if err := json.Unmarshal(body, &proxyErr); err == nil && !proxyErr.Success && proxyErr.Error != "" {
-		return fmt.Errorf("openai %s: %s", resp.Status, proxyErr.Error)
 	}
 
 	return fmt.Errorf("openai %s: %s", resp.Status, utilfn.TruncateString(string(body), 120))

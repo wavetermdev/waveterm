@@ -112,10 +112,10 @@ func printUsage() {
 	fmt.Println("Usage: go run main-testopenai.go [--model <model>] [--tools] [message]")
 	fmt.Println("Examples:")
 	fmt.Println("  go run main-testopenai.go 'Stream me a limerick about gophers coding in Go.'")
-	fmt.Println("  go run main-testopenai.go --model gpt-4 'What is 2+2?'")
+	fmt.Println("  go run main-testopenai.go --model gpt-6.2-sol 'What is 2+2?'")
 	fmt.Println("  go run main-testopenai.go --tools 'What is 2+2? Use the adder tool.'")
 	fmt.Println("")
-	fmt.Println("Default model: gpt-5-mini")
+	fmt.Println("Default model: gpt-6.1-terra")
 	fmt.Println("")
 	fmt.Println("Environment variables:")
 	fmt.Println("  OPENAI_APIKEY (required)")
@@ -126,7 +126,7 @@ func main() {
 	var showHelp bool
 	var tools bool
 
-	flag.StringVar(&model, "model", "gpt-5-mini", "OpenAI model to use")
+	flag.StringVar(&model, "model", "gpt-6.1-terra", "OpenAI model to use")
 	flag.BoolVar(&showHelp, "help", false, "Show usage information")
 	flag.BoolVar(&tools, "tools", false, "Enable tools for testing")
 	flag.Parse()

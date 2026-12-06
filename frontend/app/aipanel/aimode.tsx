@@ -2,26 +2,25 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Tooltip } from "@/app/element/tooltip";
-import { atoms, getSettingsKeyAtom } from "@/app/store/global";
+import { atoms } from "@/app/store/global";
 import { RpcApi } from "@/app/store/wshclientapi";
 import { TabRpcClient } from "@/app/store/wshrpcutil";
 import { cn, fireAndForget, makeIconClass } from "@/util/util";
 import { useAtomValue } from "jotai";
 import { memo, useRef, useState } from "react";
-import { getFilteredAIModeConfigs, getModeDisplayName } from "./ai-utils";
+import { getModeDisplayName, getSortedAIModeConfigs } from "./ai-utils";
 import { WaveAIModel } from "./waveai-model";
 
 interface AIModeMenuItemProps {
     config: AIModeConfigWithMode;
     isSelected: boolean;
     isDisabled: boolean;
-    isPremiumDisabled: boolean;
     onClick: () => void;
     isFirst?: boolean;
     isLast?: boolean;
 }
 
-const AIModeMenuItem = memo(({ config, isSelected, isDisabled, isPremiumDisabled, onClick, isFirst, isLast }: AIModeMenuItemProps) => {
+const AIModeMenuItem = memo(({ config, isSelected, isDisabled, onClick, isFirst, isLast }: AIModeMenuItemProps) => {
     return (
         <button
             key={config.mode}
@@ -35,10 +34,7 @@ const AIModeMenuItem = memo(({ config, isSelected, isDisabled, isPremiumDisabled
         >
             <div className="flex items-center gap-2 w-full">
                 <i className={makeIconClass(config["display:icon"] || "sparkles", false)}></i>
-                <span className={cn("text-sm", isSelected && "font-bold")}>
-                    {getModeDisplayName(config)}
-                    {isPremiumDisabled && " (premium)"}
-                </span>
+                <span className={cn("text-sm", isSelected && "font-bold")}>{getModeDisplayName(config)}</span>
                 {isSelected && <i className="fa fa-check ml-auto"></i>}
             </div>
             {config["display:description"] && (
@@ -59,17 +55,14 @@ interface ConfigSection {
     sectionName: string;
     configs: AIModeConfigWithMode[];
     isIncompatible?: boolean;
-    noTelemetry?: boolean;
 }
 
 function computeCompatibleSections(
     currentMode: string,
     aiModeConfigs: Record<string, AIModeConfigType>,
-    waveProviderConfigs: AIModeConfigWithMode[],
-    otherProviderConfigs: AIModeConfigWithMode[]
+    allConfigs: AIModeConfigWithMode[]
 ): ConfigSection[] {
     const currentConfig = aiModeConfigs[currentMode];
-    const allConfigs = [...waveProviderConfigs, ...otherProviderConfigs];
 
     if (!currentConfig) {
         return [{ sectionName: "Incompatible Modes", configs: allConfigs, isIncompatible: true }];
@@ -111,25 +104,11 @@ function computeCompatibleSections(
     return sections;
 }
 
-function computeWaveCloudSections(
-    waveProviderConfigs: AIModeConfigWithMode[],
-    otherProviderConfigs: AIModeConfigWithMode[],
-    telemetryEnabled: boolean
-): ConfigSection[] {
-    const sections: ConfigSection[] = [];
-
-    if (waveProviderConfigs.length > 0) {
-        sections.push({
-            sectionName: "Wave AI Cloud",
-            configs: waveProviderConfigs,
-            noTelemetry: !telemetryEnabled,
-        });
+function computeModeSections(allConfigs: AIModeConfigWithMode[]): ConfigSection[] {
+    if (allConfigs.length === 0) {
+        return [];
     }
-    if (otherProviderConfigs.length > 0) {
-        sections.push({ sectionName: "Custom", configs: otherProviderConfigs });
-    }
-
-    return sections;
+    return [{ sectionName: "Modes", configs: allConfigs }];
 }
 
 interface AIModeDropdownProps {
@@ -142,32 +121,20 @@ export const AIModeDropdown = memo(({ compatibilityMode = false }: AIModeDropdow
     const aiModeConfigs = useAtomValue(model.aiModeConfigs);
     const waveaiModeConfigs = useAtomValue(atoms.waveaiModeConfigAtom);
     const widgetContextEnabled = useAtomValue(model.widgetAccessAtom);
-    const hasPremium = useAtomValue(model.hasPremiumAtom);
-    const showCloudModes = useAtomValue(getSettingsKeyAtom("waveai:showcloudmodes"));
-    const telemetryEnabled = useAtomValue(getSettingsKeyAtom("telemetry:enabled")) ?? false;
     const [isOpen, setIsOpen] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
 
-    const { waveProviderConfigs, otherProviderConfigs } = getFilteredAIModeConfigs(
-        aiModeConfigs,
-        showCloudModes,
-        model.inBuilder,
-        hasPremium,
-        currentMode
-    );
+    const allConfigs = getSortedAIModeConfigs(aiModeConfigs);
 
     const sections: ConfigSection[] = compatibilityMode
-        ? computeCompatibleSections(currentMode, aiModeConfigs, waveProviderConfigs, otherProviderConfigs)
-        : computeWaveCloudSections(waveProviderConfigs, otherProviderConfigs, telemetryEnabled);
+        ? computeCompatibleSections(currentMode, aiModeConfigs, allConfigs)
+        : computeModeSections(allConfigs);
 
     const showSectionHeaders = compatibilityMode || sections.length > 1;
 
     const handleSelect = (mode: string) => {
         const config = aiModeConfigs[mode];
         if (!config) return;
-        if (!hasPremium && config["waveai:premium"]) {
-            return;
-        }
         model.setAIMode(mode);
         setIsOpen(false);
     };
@@ -198,15 +165,6 @@ export const AIModeDropdown = memo(({ compatibilityMode = false }: AIModeDropdow
             );
             await model.openWaveAIConfig();
             setIsOpen(false);
-        });
-    };
-
-    const handleEnableTelemetry = () => {
-        fireAndForget(async () => {
-            await RpcApi.WaveAIEnableTelemetryCommand(TabRpcClient);
-            setTimeout(() => {
-                model.focusInput();
-            }, 100);
         });
     };
 
@@ -269,24 +227,13 @@ export const AIModeDropdown = memo(({ compatibilityMode = false }: AIModeDropdow
                                                     (Start a New Chat to Switch)
                                                 </div>
                                             )}
-                                            {section.noTelemetry && (
-                                                <button
-                                                    onClick={handleEnableTelemetry}
-                                                    className="text-center text-[11px] text-green-300 hover:text-green-200 pb-1 cursor-pointer transition-colors w-full"
-                                                >
-                                                    (enable telemetry to unlock Wave AI Cloud)
-                                                </button>
-                                            )}
                                         </>
                                     )}
                                     {section.configs.map((config, index) => {
                                         const isFirst = index === 0 && isFirstSection && !showSectionHeaders;
                                         const isLast = index === section.configs.length - 1 && isLastSection;
-                                        const isPremiumDisabled = !hasPremium && config["waveai:premium"];
                                         const isIncompatibleDisabled = section.isIncompatible || false;
-                                        const isTelemetryDisabled = section.noTelemetry || false;
-                                        const isDisabled =
-                                            isPremiumDisabled || isIncompatibleDisabled || isTelemetryDisabled;
+                                        const isDisabled = isIncompatibleDisabled;
                                         const isSelected = currentMode === config.mode;
                                         return (
                                             <AIModeMenuItem
@@ -294,7 +241,6 @@ export const AIModeDropdown = memo(({ compatibilityMode = false }: AIModeDropdow
                                                 config={config}
                                                 isSelected={isSelected}
                                                 isDisabled={isDisabled}
-                                                isPremiumDisabled={isPremiumDisabled}
                                                 onClick={() => handleSelect(config.mode)}
                                                 isFirst={isFirst}
                                                 isLast={isLast}

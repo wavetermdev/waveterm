@@ -76,29 +76,6 @@ wsh setconfig waveai:defaultmode="ollama-llama"
 
 This will make the specified mode the default selection when opening Wave AI features.
 
-:::note
-Wave AI normally requires telemetry to be enabled. However, if you configure your own custom model (local or BYOK) and set `waveai:defaultmode` to that custom mode's key, you will not receive telemetry requirement messages. This allows you to use Wave AI features completely privately with your own models. <VersionBadge version="v0.13.1"/>
-:::
-
-### Hiding Wave Cloud Modes
-
-If you prefer to use only your local or custom models and want to hide Wave's cloud AI modes from the mode dropdown, set `waveai:showcloudmodes` to `false`:
-
-**Using the settings command:**
-```bash
-wsh setconfig waveai:showcloudmodes=false
-```
-
-**Or edit settings.json directly:**
-1. Click the settings (gear) icon in the widget bar
-2. Select "Settings" from the menu
-3. Add the `waveai:showcloudmodes` key to your settings.json:
-```json
-  "waveai:showcloudmodes": false
-```
-
-This will hide Wave's built-in cloud AI modes, showing only your custom configured modes.
-
 ## Local Model Examples
 
 ### Ollama
@@ -173,28 +150,29 @@ Using the `openai` provider automatically configures the endpoint and secret nam
 
 ```json
 {
-  "openai-gpt4o": {
-    "display:name": "GPT-4o",
+  "openai-gpt61-terra": {
+    "display:name": "GPT-6.1 Terra",
     "ai:provider": "openai",
-    "ai:model": "gpt-4o"
+    "ai:model": "gpt-6.1-terra"
   }
 }
 ```
 
 The provider automatically sets:
-- `ai:endpoint` to `https://api.openai.com/v1/chat/completions`
-- `ai:apitype` to `openai-chat` (or `openai-responses` for GPT-5+ models)
+- `ai:endpoint` to `https://api.openai.com/v1/responses` (or `/v1/chat/completions` for legacy models)
+- `ai:apitype` to `openai-responses` (or `openai-chat` for older models)
 - `ai:apitokensecretname` to `OPENAI_KEY` (store your OpenAI API key with this name)
 - `ai:capabilities` to `["tools", "images", "pdfs"]` (automatically determined based on model)
 
-For newer models like GPT-4.1 or GPT-5, the API type is automatically determined:
+For reasoning models, set `ai:thinkinglevel` to control reasoning effort:
 
 ```json
 {
-  "openai-gpt41": {
-    "display:name": "GPT-4.1",
+  "openai-gpt62-sol": {
+    "display:name": "GPT-6.2 Sol",
     "ai:provider": "openai",
-    "ai:model": "gpt-4.1"
+    "ai:model": "gpt-6.2-sol",
+    "ai:thinkinglevel": "medium"
   }
 }
 ```
@@ -293,7 +271,7 @@ NanoGPT is a proxy service that provides access to multiple AI models. You must 
   }
 }
 ```
-For vision-capable models like `openai/gpt-5`, add `"images"` to capabilities.
+For vision-capable models like `openai/gpt-6.2-sol`, add `"images"` to capabilities.
 :::
 
 ### Groq
@@ -345,10 +323,10 @@ For the modern Azure OpenAI API, use the `azure` provider:
 
 ```json
 {
-  "azure-gpt4": {
-    "display:name": "Azure GPT-4",
+  "azure-gpt61-terra": {
+    "display:name": "Azure GPT-6.1 Terra",
     "ai:provider": "azure",
-    "ai:model": "gpt-4",
+    "ai:model": "gpt-6.1-terra",
     "ai:azureresourcename": "your-resource-name"
   }
 }
@@ -363,10 +341,10 @@ The provider automatically sets:
 For Azure providers, you must manually specify `ai:capabilities` based on your model's features. Example:
 ```json
 {
-  "azure-gpt4": {
-    "display:name": "Azure GPT-4",
+  "azure-gpt61-terra": {
+    "display:name": "Azure GPT-6.1 Terra",
     "ai:provider": "azure",
-    "ai:model": "gpt-4",
+    "ai:model": "gpt-6.1-terra",
     "ai:azureresourcename": "your-resource-name",
     "ai:capabilities": ["tools", "images"]
   }
@@ -380,8 +358,8 @@ For legacy Azure deployments, use the `azure-legacy` provider:
 
 ```json
 {
-  "azure-legacy-gpt4": {
-    "display:name": "Azure GPT-4 (Legacy)",
+  "azure-legacy-gpt61-terra": {
+    "display:name": "Azure GPT-6.1 Terra (Legacy)",
     "ai:provider": "azure-legacy",
     "ai:azureresourcename": "your-resource-name",
     "ai:azuredeployment": "your-deployment-name"
@@ -421,9 +399,9 @@ When using providers like `openai` or `openrouter`, the secret name is automatic
 ```json
 {
   "my-openai-mode": {
-    "display:name": "OpenAI GPT-4o",
+    "display:name": "OpenAI GPT-6.1 Terra",
     "ai:provider": "openai",
-    "ai:model": "gpt-4o"
+    "ai:model": "gpt-6.1-terra"
   }
 }
 ```
@@ -450,11 +428,11 @@ You can define multiple AI modes and switch between them easily:
     "ai:endpoint": "http://localhost:11434/v1/chat/completions",
     "ai:apitoken": "ollama"
   },
-  "openai-gpt4o": {
-    "display:name": "GPT-4o",
+  "openai-gpt61-terra": {
+    "display:name": "GPT-6.1 Terra",
     "display:order": 10,
     "ai:provider": "openai",
-    "ai:model": "gpt-4o"
+    "ai:model": "gpt-6.1-terra"
   }
 }
 ```
@@ -543,8 +521,6 @@ If you get "model not found" errors:
 | `ai:azureresourcename` | No | Azure resource name (for Azure providers) |
 | `ai:azuredeployment` | No | Azure deployment name (for `azure-legacy` provider) |
 | `ai:capabilities` | No | Array of supported capabilities: `"tools"`, `"images"`, `"pdfs"` |
-| `waveai:cloud` | No | Internal - for Wave Cloud AI configuration only |
-| `waveai:premium` | No | Internal - for Wave Cloud AI configuration only |
 
 ### AI Capabilities
 

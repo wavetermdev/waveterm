@@ -33,9 +33,6 @@ out
 !.yarn/versions
 
 
-*storybook.log
-storybook-static/
-
 test-results.xml
 
 docsite/

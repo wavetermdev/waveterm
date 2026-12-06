@@ -97,17 +97,6 @@ const config: Config = {
                 !process.env.EMBEDDED
                     ? [
                           {
-                              position: "left",
-                              href: "https://docs.waveterm.dev/storybook",
-                              label: "Storybook",
-                          },
-                          {
-                              href: "https://discord.gg/zUeP2aAjaP",
-                              position: "right",
-                              className: "header-link-custom custom-icon-discord",
-                              "aria-label": "Discord invite",
-                          },
-                          {
                               href: "https://github.com/wavetermdev/waveterm",
                               position: "right",
                               className: "header-link-custom custom-icon-github",
@@ -193,7 +182,6 @@ const config: Config = {
         `${baseUrl}fontawesome/css/sharp-regular.min.css`,
         `${baseUrl}fontawesome/css/sharp-solid.min.css`,
     ],
-    staticDirectories: ["static", "storybook"],
 };
 
 export default config;

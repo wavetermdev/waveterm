@@ -25,8 +25,8 @@ jobs:
                       runner: "ubuntu-latest"
                     - platform: "linux"
                       runner: ubuntu-24.04-arm
-                    - platform: "windows"
-                      runner: "windows-latest"
+                    # - platform: "windows"
+                    #   runner: "windows-latest"
                     # - platform: "windows"
                     #   runner: "windows-11-arm64-16core"
         runs-on: ${{ matrix.runner }}
@@ -37,7 +37,8 @@ jobs:
               run: |
                   sudo apt-get update
                   sudo apt-get install --no-install-recommends -y libarchive-tools libopenjp2-tools rpm squashfs-tools
-                  sudo snap install snapcraft --classic
+                  sudo snap install snapcraft --classic --channel=8.x/stable
+                  sudo snap install core22
                   sudo snap install lxd
                   sudo lxd init --auto
                   sudo snap refresh

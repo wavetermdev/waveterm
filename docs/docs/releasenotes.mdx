@@ -6,6 +6,19 @@ sidebar_position: 200
 
 # Release Notes
 
+### v0.14.6 &mdash; Dec 4, 2026
+
+Wave v0.14.6 removes the Wave-hosted AI provider (Wave AI is now bring-your-own-key only) and includes GPT-6 support and dependency updates.
+
+- **Wave AI** - The Wave-hosted AI provider has been removed. Wave AI now uses only the models you configure (your own API keys or local models).
+- GPT-6 support
+- New `wsh tab list` and `wsh tab move` commands
+- `wsh deleteblock` accepts a block reference as a positional argument
+- [bugfix] OSC 8 terminal links now use Wave's web-link handling
+- [bugfix] Preserve `reasoning_content` for DeepSeek chat completions
+- [bugfix] `wsh` can now see unsaved / scratch workspaces
+- Package updates and dependency upgrades
+
 ### v0.14.5 &mdash; Apr 16, 2026
 
 Wave v0.14.5 introduces a new Process Viewer widget, Quake Mode for global hotkey, and several quality-of-life improvements.
@@ -308,7 +321,7 @@ Wave Terminal v0.12.0 introduces a completely redesigned AI experience powered b
   - Terminal scrollback access
   - Web navigation
 
-Wave AI is in active beta with included AI credits while we refine the experience. BYOK (Bring Your Own Key) will be available once we've stabilized core features and gathered feedback on what works best. Share your feedback in our [Discord](https://discord.gg/XfvZ334gwU).
+Wave AI is in active beta with included AI credits while we refine the experience. BYOK (Bring Your Own Key) will be available once we've stabilized core features and gathered feedback on what works best.
 
 For more information and upcoming features, visit our [Wave AI documentation](https://docs.waveterm.dev/waveai).
 
@@ -481,7 +494,6 @@ Wave Terminal v0.10.0 introduces workspaces, making it easier to manage multiple
 - Create, rename, and delete files/directories directly in directory preview
 - Attempt wsh-free connection as a fallback if wsh installation or execution fails
 - New `-i` flag to add identity files with the `wsh ssh` command
-- Added Perplexity API integration ([docs](https://docs.waveterm.dev/faq#perplexity))
 - `wsh setbg` command for background handling ([docs](https://docs.waveterm.dev/wsh-reference#setbg))
 - Switched from Less to SCSS for styling
 - [bugfix] Fixed tab flickering issues during tab switches

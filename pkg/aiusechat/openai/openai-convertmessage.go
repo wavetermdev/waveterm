@@ -158,9 +158,7 @@ func debugPrintReq(req *OpenAIRequest, endpoint string) {
 	if !wavebase.IsDevMode() {
 		return
 	}
-	if endpoint != uctypes.DefaultAIEndpoint {
-		log.Printf("endpoint: %s\n", endpoint)
-	}
+	log.Printf("endpoint: %s\n", endpoint)
 	var toolNames []string
 	for _, tool := range req.Tools {
 		toolNames = append(toolNames, tool.Name)
@@ -188,28 +186,23 @@ func debugPrintReq(req *OpenAIRequest, endpoint string) {
 	}
 }
 
-// buildOpenAIHTTPRequest creates a complete HTTP request for the OpenAI API
-func buildOpenAIHTTPRequest(ctx context.Context, inputs []any, chatOpts uctypes.WaveChatOpts, cont *uctypes.WaveContinueResponse) (*http.Request, error) {
+// buildOpenAIHTTPRequest creates a complete HTTP request for the OpenAI API.
+// Also returns the reasoning summary key when a reasoning summary was requested ("" otherwise).
+func buildOpenAIHTTPRequest(ctx context.Context, inputs []any, chatOpts uctypes.WaveChatOpts, cont *uctypes.WaveContinueResponse) (*http.Request, string, error) {
 	opts := chatOpts.Config
-
-	// If continuing from premium rate limit, downgrade to default model and medium thinking
-	// (medium is more widely supported than low across different models)
-	if cont != nil && cont.ContinueFromKind == uctypes.StopKindPremiumRateLimit {
-		opts.Model = uctypes.DefaultOpenAIModel
-		opts.ThinkingLevel = uctypes.ThinkingLevelMedium
-	}
+	var summaryKey string
 
 	if opts.Model == "" {
-		return nil, errors.New("ai:model is required")
+		return nil, "", errors.New("ai:model is required")
 	}
 	if chatOpts.ClientId == "" {
-		return nil, errors.New("chatOpts.ClientId is required")
+		return nil, "", errors.New("chatOpts.ClientId is required")
 	}
 
 	// Set defaults
 	endpoint := opts.Endpoint
 	if endpoint == "" {
-		return nil, errors.New("ai:endpoint is required")
+		return nil, "", errors.New("ai:endpoint is required")
 	}
 
 	maxTokens := opts.MaxTokens
@@ -277,8 +270,9 @@ func buildOpenAIHTTPRequest(ctx context.Context, inputs []any, chatOpts uctypes.
 		reqBody.Reasoning = &ReasoningType{
 			Effort: opts.ThinkingLevel,
 		}
-		if opts.Model == "gpt-5" || opts.Model == "gpt-5.1" {
+		if aiutil.IsOpenAIReasoningModel(opts.Model) && !isReasoningSummaryDisabled(endpoint, opts.Model, opts.APIToken) {
 			reqBody.Reasoning.Summary = "auto"
+			summaryKey = reasoningSummaryKey(endpoint, opts.Model, opts.APIToken)
 		}
 	}
 
@@ -287,12 +281,12 @@ func buildOpenAIHTTPRequest(ctx context.Context, inputs []any, chatOpts uctypes.
 	// Encode request body
 	buf, err := aiutil.JsonEncodeRequestBody(reqBody)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	// Create HTTP request
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, &buf)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	// Set headers
 	req.Header.Set("Content-Type", "application/json")
@@ -304,20 +298,8 @@ func buildOpenAIHTTPRequest(ctx context.Context, inputs []any, chatOpts uctypes.
 	}
 	req.Header.Set("Accept", "text/event-stream")
 
-	// Only send Wave-specific headers when using Wave provider
-	if opts.Provider == uctypes.AIProvider_Wave {
-		if chatOpts.ClientId != "" {
-			req.Header.Set("X-Wave-ClientId", chatOpts.ClientId)
-		}
-		if chatOpts.ChatId != "" {
-			req.Header.Set("X-Wave-ChatId", chatOpts.ChatId)
-		}
-		req.Header.Set("X-Wave-Version", wavebase.WaveVersion)
-		req.Header.Set("X-Wave-APIType", uctypes.APIType_OpenAIResponses)
-		req.Header.Set("X-Wave-RequestType", chatOpts.GetWaveRequestType())
-	}
 
-	return req, nil
+	return req, summaryKey, nil
 }
 
 // convertFileAIMessagePart converts a file AIMessagePart to OpenAI format
