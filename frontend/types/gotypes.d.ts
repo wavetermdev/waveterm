@@ -922,6 +922,23 @@ declare global {
         suggestions: SuggestionType[];
     };
 
+    // wconfig.FileBookmark
+    type FileBookmark = {
+        "display:order"?: number;
+        bookmarktype: string;
+        label: string;
+        path: string;
+        connection?: string;
+        anchor?: string;
+        line?: number;
+    };
+
+    // wshrpc.FileBookmarkSetRequest
+    type FileBookmarkSetRequest = {
+        key: string;
+        bookmark: FileBookmark;
+    };
+
     // wshrpc.FileCopyOpts
     type FileCopyOpts = {
         overwrite?: boolean;
@@ -1016,6 +1033,7 @@ declare global {
         termthemes: {[key: string]: TermThemeType};
         connections: {[key: string]: ConnKeywords};
         bookmarks: {[key: string]: WebBookmark};
+        filebookmarks: {[key: string]: FileBookmark};
         waveai: {[key: string]: AIModeConfigType};
         configerrors: ConfigError[];
         version: string;
