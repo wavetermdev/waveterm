@@ -134,4 +134,29 @@ describe("PreviewModel unsaved changes navigation guard", () => {
         expect(confirmMock).not.toHaveBeenCalled();
         expect(updateMetaSpy).not.toHaveBeenCalled();
     });
+
+    it("guards goHistoryForward when unsaved changes exist and clears buffers on confirm", async () => {
+        const confirmMock = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
+        vi.stubGlobal("window", { confirm: confirmMock });
+
+        const { model, updateMetaSpy } = makePreviewModel("preview-forward-guard", {
+            file: "/tmp/notes.md",
+            edit: true,
+            "history:forward": ["/tmp/next.md"],
+        });
+        globalStore.set(model.newFileContent, "unsaved edit");
+
+        await model.goHistoryForward();
+        expect(confirmMock).toHaveBeenCalledTimes(1);
+        expect(updateMetaSpy).not.toHaveBeenCalled();
+        expect(globalStore.get(model.newFileContent)).toBe("unsaved edit");
+
+        await model.goHistoryForward();
+        expect(confirmMock).toHaveBeenCalledTimes(2);
+        expect(updateMetaSpy).toHaveBeenCalledWith(
+            "block:preview-forward-guard",
+            expect.objectContaining({ file: "/tmp/next.md", edit: false })
+        );
+        expect(globalStore.get(model.newFileContent)).toBeNull();
+    });
 });

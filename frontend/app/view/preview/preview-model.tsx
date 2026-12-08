@@ -642,8 +642,6 @@ export class PreviewModel implements ViewModel {
         updateMeta.edit = false;
         const blockOref = WOS.makeORef("block", this.blockId);
         await this.env.services.object.UpdateObjectMeta(blockOref, updateMeta);
-
-        // Clear the saved file buffers
         globalStore.set(this.fileContentSaved, null);
         globalStore.set(this.newFileContent, null);
     }
@@ -661,8 +659,6 @@ export class PreviewModel implements ViewModel {
         updateMeta.edit = false;
         const blockOref = WOS.makeORef("block", this.blockId);
         await this.env.services.object.UpdateObjectMeta(blockOref, updateMeta);
-
-        // Clear the saved file buffers
         globalStore.set(this.fileContentSaved, null);
         globalStore.set(this.newFileContent, null);
     }
