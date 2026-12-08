@@ -13,6 +13,7 @@ import {
     WOS,
 } from "@/store/global";
 import { base64ToString, fireAndForget, isSshConnName, isWslConnName } from "@/util/util";
+import { colord } from "colord";
 import debug from "debug";
 import type { TermWrap } from "./termwrap";
 
@@ -134,6 +135,38 @@ function handleShellIntegrationCommandStart(
         globalStore.set(termWrap.claudeCodeActiveAtom, false);
     }
     rtInfo["shell:lastcmdexitcode"] = null;
+}
+
+export function formatOsc11Response(color: string | null | undefined): string | null {
+    if (!color) {
+        return null;
+    }
+    const parsed = colord(color);
+    if (!parsed.isValid()) {
+        return null;
+    }
+    const { r, g, b } = parsed.toRgb();
+    const toHex16 = (channel: number) => channel.toString(16).padStart(2, "0").repeat(2);
+    return `\x1b]11;rgb:${toHex16(r)}/${toHex16(g)}/${toHex16(b)}\x1b\\`;
+}
+
+// OSC 11 - Query terminal background color.
+// Wave passes a transparent background (#00000000) to xterm.js so the block
+// background shows through, which would otherwise cause xterm.js to answer
+// OSC 11 queries with rgb:0000/0000/0000 even on light themes.
+export function handleOsc11Command(data: string, blockId: string, loaded: boolean, termWrap: TermWrap): boolean {
+    if (data !== "?") {
+        return false;
+    }
+    if (!loaded) {
+        return true;
+    }
+    const response = formatOsc11Response(termWrap.themeBackground);
+    if (!response || !termWrap.sendDataHandler) {
+        return false;
+    }
+    termWrap.sendDataHandler(response);
+    return true;
 }
 
 // for xterm OSC handlers, we return true always because we "own" the OSC number.
