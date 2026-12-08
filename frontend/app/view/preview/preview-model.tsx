@@ -577,6 +577,17 @@ export class PreviewModel implements ViewModel {
         this.updateOpenFileModalAndError(!modalOpen);
     }
 
+    hasUnsavedChanges(): boolean {
+        return globalStore.get(this.newFileContent) !== null;
+    }
+
+    confirmDiscardChanges(): boolean {
+        if (!this.hasUnsavedChanges()) {
+            return true;
+        }
+        return window.confirm("You have unsaved changes. Discard and continue?");
+    }
+
     async goHistory(newPath: string) {
         let fileName = globalStore.get(this.metaFilePath);
         if (fileName == null) {
@@ -585,6 +596,9 @@ export class PreviewModel implements ViewModel {
         const blockMeta = globalStore.get(this.blockAtom)?.meta;
         const updateMeta = goHistory("file", fileName, newPath, blockMeta);
         if (updateMeta == null) {
+            return;
+        }
+        if (!this.confirmDiscardChanges()) {
             return;
         }
         const blockOref = WOS.makeORef("block", this.blockId);
@@ -622,9 +636,16 @@ export class PreviewModel implements ViewModel {
         if (updateMeta == null) {
             return;
         }
+        if (!this.confirmDiscardChanges()) {
+            return;
+        }
         updateMeta.edit = false;
         const blockOref = WOS.makeORef("block", this.blockId);
         await this.env.services.object.UpdateObjectMeta(blockOref, updateMeta);
+
+        // Clear the saved file buffers
+        globalStore.set(this.fileContentSaved, null);
+        globalStore.set(this.newFileContent, null);
     }
 
     async goHistoryForward() {
@@ -634,9 +655,16 @@ export class PreviewModel implements ViewModel {
         if (updateMeta == null) {
             return;
         }
+        if (!this.confirmDiscardChanges()) {
+            return;
+        }
         updateMeta.edit = false;
         const blockOref = WOS.makeORef("block", this.blockId);
         await this.env.services.object.UpdateObjectMeta(blockOref, updateMeta);
+
+        // Clear the saved file buffers
+        globalStore.set(this.fileContentSaved, null);
+        globalStore.set(this.newFileContent, null);
     }
 
     async setEditMode(edit: boolean) {
