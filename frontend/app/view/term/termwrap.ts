@@ -107,6 +107,7 @@ export class TermWrap {
     claudeCodeActiveAtom: jotai.PrimitiveAtom<boolean>;
     nodeModel: BlockNodeModel; // this can be null
     themeBackground: string | null = null;
+    osc11Overridden: boolean = false;
     hoveredLinkUri: string | null = null;
     onLinkHover?: (uri: string | null, mouseX: number, mouseY: number, showUrl: boolean) => void;
 
@@ -182,6 +183,10 @@ export class TermWrap {
                 console.error("[termwrap] osc 11 handler error", this.blockId, e);
                 return false;
             }
+        });
+        this.terminal.parser.registerOscHandler(111, () => {
+            this.osc11Overridden = false;
+            return false;
         });
         this.terminal.parser.registerOscHandler(7, (data: string) => {
             try {

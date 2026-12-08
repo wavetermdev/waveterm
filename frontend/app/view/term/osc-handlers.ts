@@ -13,9 +13,12 @@ import {
     WOS,
 } from "@/store/global";
 import { base64ToString, fireAndForget, isSshConnName, isWslConnName } from "@/util/util";
-import { colord } from "colord";
+import { colord, extend } from "colord";
+import namesPlugin from "colord/plugins/names";
 import debug from "debug";
 import type { TermWrap } from "./termwrap";
+
+extend([namesPlugin]);
 
 const dlog = debug("wave:termwrap");
 
@@ -156,10 +159,16 @@ export function formatOsc11Response(color: string | null | undefined): string | 
 // OSC 11 queries with rgb:0000/0000/0000 even on light themes.
 export function handleOsc11Command(data: string, blockId: string, loaded: boolean, termWrap: TermWrap): boolean {
     if (data !== "?") {
+        if (data.trim().length > 0) {
+            termWrap.osc11Overridden = true;
+        }
         return false;
     }
     if (!loaded) {
         return true;
+    }
+    if (termWrap.osc11Overridden) {
+        return false;
     }
     const response = formatOsc11Response(termWrap.themeBackground);
     if (!response || !termWrap.sendDataHandler) {

@@ -23,6 +23,7 @@ const TermThemeUpdater = ({ blockId, model, termRef }: TermThemeProps) => {
         if (termRef.current?.terminal) {
             termRef.current.terminal.options.theme = theme;
             termRef.current.themeBackground = bgcolor ?? null;
+            termRef.current.osc11Overridden = false;
         }
     }, [theme, bgcolor]);
     return null;
