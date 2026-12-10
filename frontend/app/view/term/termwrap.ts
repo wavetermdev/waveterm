@@ -30,6 +30,7 @@ import debug from "debug";
 import * as jotai from "jotai";
 import { debounce } from "throttle-debounce";
 import {
+    handleOsc11Command,
     handleOsc16162Command,
     handleOsc52Command,
     handleOsc7Command,
@@ -72,6 +73,7 @@ type TermWrapOptions = {
     keydownHandler?: (e: KeyboardEvent) => boolean;
     useWebGl?: boolean;
     sendDataHandler?: (data: string) => void;
+    themeBackground?: string;
     nodeModel?: BlockNodeModel;
 };
 
@@ -104,6 +106,8 @@ export class TermWrap {
     lastCommandAtom: jotai.PrimitiveAtom<string | null>;
     claudeCodeActiveAtom: jotai.PrimitiveAtom<boolean>;
     nodeModel: BlockNodeModel; // this can be null
+    themeBackground: string | null = null;
+    osc11Overridden: boolean = false;
     hoveredLinkUri: string | null = null;
     onLinkHover?: (uri: string | null, mouseX: number, mouseY: number, showUrl: boolean) => void;
 
@@ -134,6 +138,7 @@ export class TermWrap {
         this.tabId = tabId;
         this.blockId = blockId;
         this.sendDataHandler = waveOptions.sendDataHandler;
+        this.themeBackground = waveOptions.themeBackground ?? null;
         this.nodeModel = waveOptions.nodeModel;
         this.ptyOffset = 0;
         this.dataBytesProcessed = 0;
@@ -171,6 +176,18 @@ export class TermWrap {
         );
         this.setTermRenderer(WebGLSupported && waveOptions.useWebGl ? "webgl" : "dom");
         // Register OSC handlers
+        this.terminal.parser.registerOscHandler(11, (data: string) => {
+            try {
+                return handleOsc11Command(data, this.blockId, this.loaded, this);
+            } catch (e) {
+                console.error("[termwrap] osc 11 handler error", this.blockId, e);
+                return false;
+            }
+        });
+        this.terminal.parser.registerOscHandler(111, () => {
+            this.osc11Overridden = false;
+            return false;
+        });
         this.terminal.parser.registerOscHandler(7, (data: string) => {
             try {
                 return handleOsc7Command(data, this.blockId, this.loaded);
