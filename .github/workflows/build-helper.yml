@@ -17,10 +17,11 @@ jobs:
         outputs:
             version: ${{ steps.set-version.outputs.WAVETERM_VERSION }}
         strategy:
+            fail-fast: false
             matrix:
                 include:
                     - platform: "darwin"
-                      runner: "macos-latest"
+                      runner: "macos-15"
                     - platform: "linux"
                       runner: "ubuntu-latest"
                     - platform: "linux"
