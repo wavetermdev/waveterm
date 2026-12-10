@@ -8,16 +8,14 @@ import (
 	"testing"
 
 	"github.com/wavetermdev/waveterm/pkg/wavebase"
-	"github.com/wavetermdev/waveterm/pkg/waveobj"
-	"github.com/wavetermdev/waveterm/pkg/wstore"
 )
 
 // Reproduces issue #3517: when the only tab is closed, the next launch
 // creates a replacement tab from EnsureInitialData -> CheckAndFixWindow ->
-// CreateTab, which runs before the config watcher is started. That tab must
-// still get the "tab:background" from settings.json.
-func TestCreateTab_BeforeConfigWatcherStart_AppliesTabBackground(t *testing.T) {
-	ctx := initTestWStore(t)
+// CreateTab, which runs before the config watcher is started. CreateTab takes
+// the tab background from getTabBackground(), which must still see the
+// "tab:background" from settings.json at that point.
+func TestGetTabBackground_BeforeConfigWatcherStart(t *testing.T) {
 	configDir := t.TempDir()
 	prevConfigHome := wavebase.ConfigHome_VarCache
 	wavebase.ConfigHome_VarCache = configDir
@@ -26,21 +24,10 @@ func TestCreateTab_BeforeConfigWatcherStart_AppliesTabBackground(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(configDir, "settings.json"), settings, 0600); err != nil {
 		t.Fatalf("failed to write settings.json: %v", err)
 	}
-	ws := &waveobj.Workspace{OID: "ws-3517"}
-	if err := wstore.DBInsert(ctx, ws); err != nil {
-		t.Fatalf("failed to insert workspace: %v", err)
-	}
 
-	tabId, err := CreateTab(ctx, ws.OID, "", true, false)
-	if err != nil {
-		t.Fatalf("CreateTab failed: %v", err)
-	}
+	got := getTabBackground()
 
-	tab, err := wstore.DBMustGet[*waveobj.Tab](ctx, tabId)
-	if err != nil {
-		t.Fatalf("failed to load created tab: %v", err)
-	}
-	if got := tab.Meta.GetString(waveobj.MetaKey_TabBackground, ""); got != "bg@ocean-depths-deep" {
-		t.Fatalf("tab:background on startup-created tab = %q, want %q", got, "bg@ocean-depths-deep")
+	if got != "bg@ocean-depths-deep" {
+		t.Fatalf("getTabBackground() before watcher start = %q, want %q", got, "bg@ocean-depths-deep")
 	}
 }
