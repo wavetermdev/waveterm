@@ -78,12 +78,39 @@ describe("makeCustomKeyEventHandler", () => {
         expect(keydownHandler).not.toHaveBeenCalled();
     });
 
-    it("returns false for IME process events without calling keydownHandler", () => {
+    it("returns true for keyCode 229 IME events without calling keydownHandler", () => {
         const keydownHandler = vi.fn();
         const handler = makeCustomKeyEventHandler(keydownHandler);
         const ev = createKeyEvent({
             key: "Process",
             keyCode: 229,
+        });
+
+        const result = handler(ev);
+        expect(result).toBe(true);
+        expect(keydownHandler).not.toHaveBeenCalled();
+    });
+
+    it("returns true for composing keyCode 229 events without calling keydownHandler", () => {
+        const keydownHandler = vi.fn();
+        const handler = makeCustomKeyEventHandler(keydownHandler);
+        const ev = createKeyEvent({
+            isComposing: true,
+            key: "Unidentified",
+            keyCode: 229,
+        });
+
+        const result = handler(ev);
+        expect(result).toBe(true);
+        expect(keydownHandler).not.toHaveBeenCalled();
+    });
+
+    it("returns false for non-229 IME process events without calling keydownHandler", () => {
+        const keydownHandler = vi.fn();
+        const handler = makeCustomKeyEventHandler(keydownHandler);
+        const ev = createKeyEvent({
+            key: "Process",
+            keyCode: 0,
         });
 
         const result = handler(ev);

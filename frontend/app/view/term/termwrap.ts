@@ -77,7 +77,7 @@ export function makeCustomKeyEventHandler(
 ): (e: KeyboardEvent) => boolean {
     return (e: KeyboardEvent) => {
         if (isImeCompositionEvent(e)) {
-            return false;
+            return e.keyCode === 229;
         }
         if (!keydownHandler) {
             return true;
