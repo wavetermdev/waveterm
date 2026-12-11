@@ -139,6 +139,12 @@ func (w *Watcher) notifyHandlers(config FullConfigType) {
 func (w *Watcher) GetFullConfig() FullConfigType {
 	w.mutex.Lock()
 	defer w.mutex.Unlock()
+	if !w.initialized {
+		// Start() has not loaded the config yet (early startup, e.g. EnsureInitialData
+		// creating a tab for an empty workspace). Read it from disk so callers do not
+		// see an empty config.
+		return ReadFullConfig()
+	}
 	return w.fullConfig
 }
 
