@@ -521,6 +521,7 @@ tasks:
     npm:install:
         desc: Runs `npm install`
         internal: true
+        run: once
         generates:
             - node_modules/**/*
             - package-lock.json
@@ -567,11 +568,15 @@ tasks:
         desc: Build the tsunami frontend
         cmd: npm run build
         dir: tsunami/frontend
+        deps:
+            - npm:install
 
     tsunami:frontend:devbuild:
         desc: Build the tsunami frontend in development mode (with source maps and symbols)
         cmd: npm run build:dev
         dir: tsunami/frontend
+        deps:
+            - npm:install
 
     tsunami:scaffold:
         desc: Build scaffold for tsunami frontend development
