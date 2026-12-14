@@ -53,6 +53,7 @@ wsh editconfig
 | term:localshellpath                  | string   | set to override the default shell path for local terminals                                                                                                                                                                                                    |
 | term:localshellopts                  | string[] | set to pass additional parameters to the term:localshellpath (example: `["-NoLogo"]` for PowerShell will remove the copyright notice)                                                                                                                         |
 | term:copyonselect                    | bool     | set to false to disable terminal copy-on-select                                                                                                                                                                                                               |
+| term:trimtrailingwhitespace <VersionBadge version="v0.14.5" /> | bool     | set to false to keep trailing whitespace on each line of text copied from the terminal (defaults to true)                                                                                                                                                     |
 | term:scrollback                      | int      | size of terminal scrollback buffer, max is 10000                                                                                                                                                                                                              |
 | term:theme                           | string   | preset name of terminal theme to apply by default (default is "default-dark")                                                                                                                                                                                 |
 | term:transparency                    | float64  | set the background transparency of terminal theme (default 0.5, 0 = not transparent, 1.0 = fully transparent)                                                                                                                                                 |
@@ -62,7 +63,7 @@ wsh editconfig
 | term:cursor <VersionBadge version="v0.14" />                        | string   | terminal cursor style. valid values are `block` (default), `underline`, and `bar`                                                                                                                                                                            |
 | term:cursorblink <VersionBadge version="v0.14" />                   | bool     | when enabled, terminal cursor blinks (default false)                                                                                                                                                                                                          |
 | term:bellsound <VersionBadge version="v0.14" />                      | bool     | when enabled, plays the system beep sound when the terminal bell (BEL character) is received (default false)                                                                                                                                                  |
-| term:bellindicator <VersionBadge version="v0.14" />                  | bool     | when enabled, shows a visual indicator in the tab when the terminal bell is received (default false)                                                                                                                                                           |
+| term:bellindicator <VersionBadge version="v0.14" />                  | bool     | when enabled, shows a visual indicator in the tab when the terminal bell is received (default true)                                                                                                                                                            |
 | term:osc52 <VersionBadge version="v0.14" />                          | string   | controls OSC 52 clipboard behavior: `always` (default, allows OSC 52 at any time) or `focus` (requires focused window and focused block)                                                                                                                     |
 | term:durable <VersionBadge version="v0.14" />                        | bool     | makes remote terminal sessions durable across network disconnects (defaults to false)                                                                                                                                                                           |
 | term:showsplitbuttons <VersionBadge version="v0.15" />               | bool     | when enabled, shows split horizontal and vertical buttons in the terminal block header (defaults to false)                                                                                                                                                      |
@@ -93,7 +94,7 @@ wsh editconfig
 | window:reducedmotion                 | bool     | set to true to disable most animations                                                                                                                                                                                                                        |
 | window:tilegapsize                   | int      | set to change override default gap size (in CSS pixels) between blocks                                                                                                                                                                                        |
 | window:magnifiedblockopacity         | float64  | change the opacity of a magnified block (must be between 0 and 1, defaults to 0.6)                                                                                                                                                                            |
-| window:magnifiedblocksize            | float64  | change the size of a magnified block as a percentage of the dimensions of its parent layout (must be between 0 and 1, defaults to 0.9)                                                                                                                        |
+| window:magnifiedblocksize            | float64  | change the size of a magnified block as a percentage of the dimensions of its parent layout (must be between 0 and 1, defaults to 0.95)                                                                                                                       |
 | window:magnifiedblockblurprimarypx   | int      | change the blur in CSS pixels that is applied directly behind a magnified block (see [backdrop-filter](https://developer.mozilla.org/en-US/docs/Web/CSS/backdrop-filter) for more info on how this gets applied)                                              |
 | window:magnifiedblockblursecondarypx | int      | change the blur in CSS pixels that is applied to the visible portions of non-magnified blocks when a block is magnified (see [backdrop-filter](https://developer.mozilla.org/en-US/docs/Web/CSS/backdrop-filter) for more info on how this gets applied)      |
 | window:maxtabcachesize               | int      | number of tabs to cache. when tabs are cached, switching between them is very fast. (defaults to 10)                                                                                                                                                          |
@@ -102,17 +103,19 @@ wsh editconfig
 | window:disablehardwareacceleration   | bool     | set to disable Chromium hardware acceleration to resolve graphical bugs (requires app restart)                                                                                                                                                                |
 | window:fullscreenonlaunch            | bool     | set to true to launch the foreground window in fullscreen mode (defaults to false)                                                                                                                                                                            |
 | window:savelastwindow                | bool     | when `true`, the last window that is closed is preserved and is reopened the next time the app is launched (defaults to `true`)                                                                                                                               |
-| window:confirmonclose                | bool     | when `true`, a prompt will ask a user to confirm that they want to close a window if it has an unsaved workspace with more than one tab (defaults to `true`)                                                                                                  |
+| window:confirmclose                  | bool     | when `true`, a prompt will ask a user to confirm that they want to close a window if it has an unsaved workspace with more than one tab (defaults to `true`)                                                                                                  |
 | window:dimensions                    | string   | set the default dimensions for new windows using the format "WIDTHxHEIGHT" (e.g. "1920x1080"). when a new window is created, these dimensions will be automatically applied. The width and height values should be specified in pixels.                       |
 | telemetry:enabled                    | bool     | set to enable/disable telemetry                                                                                                                                                                                                                               |
 
-For reference, this is the current default configuration (v0.14.0):
+For reference, this is the current default configuration (v0.15):
 
 ```json
 {
     "app:defaultnewblock": "term",
+    "app:tabbar": "top",
     "app:confirmquit": true,
     "app:hideaibutton": false,
+    "term:showsplitbuttons": false,
     "app:disablectrlshiftarrows": false,
     "app:disablectrlshiftdisplay": false,
     "app:focusfollowscursor": "off",
@@ -128,7 +131,7 @@ For reference, this is the current default configuration (v0.14.0):
     "window:maxtabcachesize": 10,
     "window:nativetitlebar": true,
     "window:magnifiedblockopacity": 0.6,
-    "window:magnifiedblocksize": 0.9,
+    "window:magnifiedblocksize": 0.95,
     "window:magnifiedblockblurprimarypx": 10,
     "window:fullscreenonlaunch": false,
     "window:magnifiedblockblursecondarypx": 2,
@@ -136,11 +139,12 @@ For reference, this is the current default configuration (v0.14.0):
     "window:savelastwindow": true,
     "telemetry:enabled": true,
     "term:bellsound": false,
-    "term:bellindicator": false,
+    "term:bellindicator": true,
     "term:osc52": "always",
     "term:cursor": "block",
     "term:cursorblink": false,
     "term:copyonselect": true,
+    "term:trimtrailingwhitespace": true,
     "term:durable": false,
     "preview:defaultsort": "name"
 }
