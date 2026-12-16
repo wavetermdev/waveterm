@@ -229,6 +229,11 @@
             "modtime"
           ]
         },
+        "preview:dirfontsize": {
+          "type": "number",
+          "maximum": 32,
+          "minimum": 12
+        },
         "tab:preset": {
           "type": "string"
         },

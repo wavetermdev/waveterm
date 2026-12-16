@@ -30,6 +30,7 @@ import { useDrag, useDrop } from "react-dnd";
 import { quote as shellQuote } from "shell-quote";
 import { debounce } from "throttle-debounce";
 import "./directorypreview.scss";
+import { getDirectorySizing } from "./directorysize";
 import { EntryManagerOverlay, EntryManagerOverlayProps, EntryManagerType } from "./entry-manager";
 import {
     cleanMimetype,
@@ -132,6 +133,8 @@ function DirectoryTable({
         (mimeType: string): string => fullConfig.mimetypes?.[mimeType]?.color ?? "inherit",
         [fullConfig.mimetypes]
     );
+    const dirFontSize = fullConfig.settings?.["preview:dirfontsize"];
+    const sizing = useMemo(() => getDirectorySizing(dirFontSize), [dirFontSize]);
     const columns = useMemo(
         () => [
             columnHelper.accessor("mimetype", {
@@ -143,47 +146,47 @@ function DirectoryTable({
                 ),
                 header: () => <span></span>,
                 id: "logo",
-                size: 25,
+                size: sizing?.columns.logo ?? 25,
                 enableSorting: false,
             }),
             columnHelper.accessor("name", {
                 cell: (info) => <span className="dir-table-name ellipsis">{info.getValue()}</span>,
                 header: () => <span className="dir-table-head-name">Name</span>,
                 sortingFn: "alphanumeric",
-                size: 200,
+                size: sizing?.columns.name ?? 200,
                 minSize: 90,
             }),
             columnHelper.accessor("modestr", {
                 cell: (info) => <span className="dir-table-modestr">{info.getValue()}</span>,
                 header: () => <span>Perm</span>,
-                size: 91,
+                size: sizing?.columns.modestr ?? 91,
                 minSize: 90,
                 sortingFn: "alphanumeric",
             }),
             columnHelper.accessor("modtime", {
                 cell: (info) => <span className="dir-table-lastmod">{getLastModifiedTime(info.getValue())}</span>,
                 header: () => <span>Last Modified</span>,
-                size: 91,
+                size: sizing?.columns.modtime ?? 91,
                 minSize: 65,
                 sortingFn: "datetime",
             }),
             columnHelper.accessor("size", {
                 cell: (info) => <span className="dir-table-size">{getBestUnit(info.getValue())}</span>,
                 header: () => <span className="dir-table-head-size">Size</span>,
-                size: 55,
+                size: sizing?.columns.size ?? 55,
                 minSize: 50,
                 sortingFn: "auto",
             }),
             columnHelper.accessor("mimetype", {
                 cell: (info) => <span className="dir-table-type ellipsis">{cleanMimetype(info.getValue() ?? "")}</span>,
                 header: () => <span className="dir-table-head-type">Type</span>,
-                size: 97,
+                size: sizing?.columns.type ?? 97,
                 minSize: 97,
                 sortingFn: "alphanumeric",
             }),
             columnHelper.accessor("path", {}),
         ],
-        [fullConfig]
+        [getIconColor, getIconFromMimeType, sizing]
     );
 
     const setEntryManagerProps = useSetAtom(entryManagerOverlayPropsAtom);
@@ -247,7 +250,7 @@ function DirectoryTable({
             colSizes[`--col-${header.column.id}-size`] = header.column.getSize();
         }
         return colSizes;
-    }, [table.getState().columnSizingInfo]);
+    }, [columns, table.getState().columnSizing, table.getState().columnSizingInfo]);
 
     const osRef = useRef<OverlayScrollbarsComponentRef>(null);
     const bodyRef = useRef<HTMLDivElement>(null);
@@ -266,8 +269,8 @@ function DirectoryTable({
         <OverlayScrollbarsComponent
             options={{ scrollbars: { autoHide: "leave" } }}
             events={{ scroll: onScroll }}
-            className="dir-table"
-            style={{ ...columnSizeVars }}
+            className={clsx("dir-table", { "dir-table-scaled": sizing != null })}
+            style={{ ...columnSizeVars, ...sizing?.style } as React.CSSProperties}
             ref={osRef}
             data-scroll-height={scrollHeight}
         >
@@ -346,9 +349,10 @@ function TableBody({
         const rowTopRelativeToViewport = rowRect.top - parentRect.top + viewport.scrollTop;
         const rowBottomRelativeToViewport = rowRect.bottom - parentRect.top + viewport.scrollTop;
 
-        if (rowTopRelativeToViewport - 30 < viewportScrollTop) {
+        const headerHeight = viewport.querySelector(".dir-table-head")?.getBoundingClientRect().height ?? 0;
+        if (rowTopRelativeToViewport - headerHeight < viewportScrollTop) {
             // Row is above the visible area
-            let topVal = rowTopRelativeToViewport - 30;
+            let topVal = rowTopRelativeToViewport - headerHeight;
             if (topVal < 0) {
                 topVal = 0;
             }
@@ -358,7 +362,7 @@ function TableBody({
             const topVal = rowBottomRelativeToViewport - viewportHeight + 5;
             viewport.scrollTo({ top: topVal });
         }
-    }, [focusIndex]);
+    }, [focusIndex, table.options.columns]);
 
     const handleFileContextMenu = useCallback(
         async (e: any, finfo: FileInfo) => {
