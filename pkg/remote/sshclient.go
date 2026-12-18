@@ -584,7 +584,7 @@ func lineContainsMatch(line []byte, matches [][]byte) bool {
 	return false
 }
 
-func createHostKeyCallback(ctx context.Context, sshKeywords *wconfig.ConnKeywords) (ssh.HostKeyCallback, HostKeyAlgorithms, error) {
+func createHostKeyCallback(ctx context.Context, sshKeywords *wconfig.ConnKeywords, strict bool) (ssh.HostKeyCallback, HostKeyAlgorithms, error) {
 	globalKnownHostsFiles := sshKeywords.SshGlobalKnownHostsFile
 	userKnownHostsFiles := sshKeywords.SshUserKnownHostsFile
 
@@ -652,6 +652,10 @@ func createHostKeyCallback(ctx context.Context, sshKeywords *wconfig.ConnKeyword
 		hostKeyAlgorithms = func(hostWithPort string) (algos []string) {
 			return nil
 		}
+	}
+
+	if strict {
+		return basicCallback, hostKeyAlgorithms, nil
 	}
 
 	waveHostKeyCallback := func(hostname string, remote net.Addr, key ssh.PublicKey) (outErr error) {
@@ -754,7 +758,7 @@ func createHostKeyCallback(ctx context.Context, sshKeywords *wconfig.ConnKeyword
 	return waveHostKeyCallback, hostKeyAlgorithms, nil
 }
 
-func createClientConfig(connCtx context.Context, sshKeywords *wconfig.ConnKeywords, debugInfo *ConnectionDebugInfo) (*ssh.ClientConfig, error) {
+func createClientConfig(connCtx context.Context, sshKeywords *wconfig.ConnKeywords, debugInfo *ConnectionDebugInfo, keyAddr string, strict bool) (*ssh.ClientConfig, error) {
 	chosenUser := utilfn.SafeDeref(sshKeywords.SshUser)
 	chosenHostName := utilfn.SafeDeref(sshKeywords.SshHostName)
 	chosenPort := utilfn.SafeDeref(sshKeywords.SshPort)
@@ -824,17 +828,16 @@ func createClientConfig(connCtx context.Context, sshKeywords *wconfig.ConnKeywor
 		authMethods = append(authMethods, authMethod)
 	}
 
-	hostKeyCallback, hostKeyAlgorithms, err := createHostKeyCallback(connCtx, sshKeywords)
+	hostKeyCallback, hostKeyAlgorithms, err := createHostKeyCallback(connCtx, sshKeywords, strict)
 	if err != nil {
 		return nil, err
 	}
 
-	networkAddr := chosenHostName + ":" + chosenPort
 	return &ssh.ClientConfig{
 		User:              chosenUser,
 		Auth:              authMethods,
 		HostKeyCallback:   hostKeyCallback,
-		HostKeyAlgorithms: hostKeyAlgorithms(networkAddr),
+		HostKeyAlgorithms: hostKeyAlgorithms(keyAddr),
 	}, nil
 }
 
@@ -859,6 +862,10 @@ func connectInternal(ctx context.Context, networkAddr string, clientConfig *ssh.
 			return nil, utilds.MakeSubCodedError(ConnErrCode_ProxyJumpDial, subCode, err)
 		}
 	}
+	return handshakeSSH(ctx, clientConn, networkAddr, clientConfig)
+}
+
+func handshakeSSH(ctx context.Context, clientConn net.Conn, networkAddr string, clientConfig *ssh.ClientConfig) (*ssh.Client, error) {
 	c, chans, reqs, err := ssh.NewClientConn(clientConn, networkAddr, clientConfig)
 	if err != nil {
 		blocklogger.Infof(ctx, "[conndebug] ERROR ssh auth/negotiation: %s\n", SimpleMessageFromPossibleConnectionError(err))
@@ -887,12 +894,19 @@ func ConnectToClient(connCtx context.Context, opts *SSHOpts, currentClient *ssh.
 	}
 
 	var sshConfigKeywords *wconfig.ConnKeywords
+	var proxy *proxyConfig
 	if utilfn.SafeDeref(internalSshConfigKeywords.ConnIgnoreSshConfig) {
 		var err error
 		sshConfigKeywords, err = findSshDefaults(opts.SSHHost)
 		if err != nil {
 			err = utilds.MakeCodedError(ConnErrCode_ConfigDefault, fmt.Errorf("cannot determine default config keywords: %w", err))
 			return nil, debugInfo.JumpNum, ConnectionError{ConnectionDebugInfo: debugInfo, Err: err}
+		}
+	} else if utilfn.SafeDeref(internalSshConfigKeywords.ConnUseProxyCommand) {
+		var err error
+		sshConfigKeywords, proxy, err = readProxyConfig(connCtx, opts)
+		if err != nil {
+			return nil, jumpNum, ConnectionError{ConnectionDebugInfo: debugInfo, Err: utilds.MakeCodedError(ConnErrCode_ProxyParse, err)}
 		}
 	} else {
 		var err error
@@ -927,6 +941,14 @@ func ConnectToClient(connCtx context.Context, opts *SSHOpts, currentClient *ssh.
 	sshKeywords.SshIdentityFile = append(sshKeywords.SshIdentityFile, internalSshConfigKeywords.SshIdentityFile...)
 	sshKeywords.SshIdentityFile = append(sshKeywords.SshIdentityFile, sshConfigKeywords.SshIdentityFile...)
 
+	if proxy != nil {
+		client, err := connectWithProxy(connCtx, sshKeywords, debugInfo, proxy)
+		if err != nil {
+			return nil, jumpNum, ConnectionError{ConnectionDebugInfo: debugInfo, Err: err}
+		}
+		return client, jumpNum, nil
+	}
+
 	for _, proxyName := range sshKeywords.SshProxyJump {
 		proxyOpts, err := ParseOpts(proxyName)
 		if err != nil {
@@ -946,11 +968,11 @@ func ConnectToClient(connCtx context.Context, opts *SSHOpts, currentClient *ssh.
 			return nil, jumpNum, err
 		}
 	}
-	clientConfig, err := createClientConfig(connCtx, sshKeywords, debugInfo)
+	networkAddr := utilfn.SafeDeref(sshKeywords.SshHostName) + ":" + utilfn.SafeDeref(sshKeywords.SshPort)
+	clientConfig, err := createClientConfig(connCtx, sshKeywords, debugInfo, networkAddr, false)
 	if err != nil {
 		return nil, debugInfo.JumpNum, ConnectionError{ConnectionDebugInfo: debugInfo, Err: err}
 	}
-	networkAddr := utilfn.SafeDeref(sshKeywords.SshHostName) + ":" + utilfn.SafeDeref(sshKeywords.SshPort)
 	client, err := connectInternal(connCtx, networkAddr, clientConfig, debugInfo.CurrentClient)
 	if err != nil {
 		return client, debugInfo.JumpNum, ConnectionError{ConnectionDebugInfo: debugInfo, Err: err}

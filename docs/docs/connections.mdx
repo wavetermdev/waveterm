@@ -86,7 +86,7 @@ WSL connections are added by searching the installed WSL distributions as they a
 
 ## SSH Config Parsing
 
-At the moment, we are capable of parsing any SSH config file that does not contain the `Match` keyword. This keyword is incompatible with a library we are using, but we are hoping to fix that soon. While all other valid keywords are parsed, we only support the functionality of a small subset of them at the moment:
+Wave’s built-in SSH config parser does not evaluate `Match` conditions. Connections that opt in to [ProxyCommand](#proxycommand) use OpenSSH to resolve their settings. Wave supports the following SSH options.
 | Keyword | Description |
 |---------|-------------|
 | Host | The pattern to match when attempting to connect via `[user]@[host]`. We list hosts that do not contain any wildcards characters (`*`, `?`, or `!`). Even if a host pattern contains wildcards, it will still be parsed when determining the values associated with the keys as usual.|
@@ -102,6 +102,7 @@ At the moment, we are capable of parsing any SSH config file that does not conta
 |AddKeysToAgent| (partial) This option will automatically add keys and their corresponding passphrase to your running ssh agent if it is enabled. It is partially supported as it can only accept `yes` and `no` as valid inputs. Other inputs such as `confirm` or a time interval will behave the same as `no`. The default value is `no`.|
 |IdentityAgent| Specifies the Unix Domain Socket used to communicate with the SSH Agent. This is used to overwrite the SSH_AUTH_SOCK identity agent.|
 |IdentitiesOnly| Specifies that only the specified authentication identity files should be used. This is either the default files or the ones specified with the IdentityFile keyword. It can accept `yes` or `no`. The default value is `no`.|
+|ProxyCommand| Runs a local program to carry the SSH connection when `conn:useproxycommand` is enabled. See [ProxyCommand](#proxycommand).|
 |ProxyJump| Specifies one or more jump proxies in a comma separated list. Each will be visited sequentially using TCP forwarding before connecting to the desired connection (also using TCP forwarding). It can be set to `none` to disable the feature.|
 |UserKnownHostsFile| Provides the location of one or more user host key database files for recording trusted remote connections. The filenames are entered in the same string and separated by whitespace. The default value is `"~/.ssh/known_hosts ~/.ssh/known_hosts2"`.|
 |GlobalKnownHostsFile| Provides the location of one or more global host key database files for recording trusted remote connections. The filenames are entered in the same string and separated by whitespace. The default value is `"/etc/ssh/ssh_known_hosts /etc/ssh/ssh_known_hosts2"`.|
@@ -120,6 +121,33 @@ Host myhost
 
 You would then be able to access this connection with `myhost` or `username@myhost`. And if you wanted to manually specify a port such as port 2222, you could do that by either adding `Port 2222` to the config file or connecting to `username@myhost:2222`.
 
+### ProxyCommand
+
+To connect through a local proxy program, define the command in your local `~/.ssh/config`:
+
+```sshconfig
+Host private-box
+    HostName private.example.org
+    User alice
+    ProxyCommand ssh -W %h:%p gateway
+```
+
+Enable it for the connection name you use in Wave in `connections.json`:
+
+```json
+{
+    "private-box": {
+        "conn:useproxycommand": true
+    }
+}
+```
+
+Enable this only for trusted configurations. Wave runs `ssh -G` to resolve the local SSH configuration, which can run `Match exec` commands. The proxy must connect over standard input and output without interactive prompts. Wave still handles SSH authentication and host key verification. With `StrictHostKeyChecking yes`, unknown and changed keys are rejected. If you use multiple known hosts files with spaces in their paths, list them explicitly with `ssh:userknownhostsfile` or `ssh:globalknownhostsfile` in Wave because `ssh -G` omits the quotes.
+
+Wave splits quoted arguments before substituting `%h` (host), `%n` (original alias), `%p` (port), `%r` (user), and `%%` (literal percent). Use a fixed executable name or path. Wave runs it directly, so shell pipelines, redirection, and shell variable expansion require a wrapper script.
+
+OpenSSH decides which of `ProxyCommand` and `ProxyJump` takes precedence. When this option is enabled, a missing or disabled proxy command, `ProxyUseFdpass yes`, or a conflicting Wave `ssh:proxyjump` setting causes a connection error. Disable this option to use a direct connection or a jump host instead.
+
 ## Internal SSH Configuration
 
 In addition to the regular ssh config file, wave also has its own config file to manage separate variables. These include
@@ -129,6 +157,7 @@ In addition to the regular ssh config file, wave also has its own config file to
 | conn:askbeforewshinstall | This boolean is used to prompt the user before installing wsh. If it is set to false, `wsh` will automatically be installed instead without prompting. It defaults to `true`.|
 | conn:wshpath | A string indicating the path to the `wsh` executable on the connection. It defaults to `"~/.waveterm/bin/wsh"`.|
 | conn:shellpath | A string indicating the path to the shell executable on the connection. If not set, the output of `$SHELL` on the connection will be used.|
+| conn:useproxycommand | Use the active [ProxyCommand](#proxycommand) from OpenSSH for this connection. Defaults to `false`. Ignored when `conn:ignoresshconfig` is enabled. |
 | conn:ignoresshconfig | This boolean allows wave to ignore the `~/.ssh/config` file for resolving keywords for this connection. The regular defaults will be used, but all changes to those must be specified in the `connections.json` file instead. This defaults to false.|
 | display:hidden | This boolean hides the connection from the dropdown list. It defaults to `false` |
 | display:order | This float determines the order of connections in the connection dropdown. It defaults to `0`.|

@@ -18,6 +18,9 @@
         "conn:ignoresshconfig": {
           "type": "boolean"
         },
+        "conn:useproxycommand": {
+          "type": "boolean"
+        },
         "display:hidden": {
           "type": "boolean"
         },
