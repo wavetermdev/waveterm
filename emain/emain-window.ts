@@ -952,6 +952,16 @@ export async function relaunchBrowserWindows() {
     for (const win of wins) {
         console.log("show window", win.waveWindowId);
         win.show();
+        if (unamePlatform === "win32" && isFirstRelaunch && win.waveWindowId === primaryWindowId && win.isFocused()) {
+            // A view focused before show() can report focus while Windows TSF has no focused document.
+            // Reattach the same view after native activation so Chromium registers its text input client.
+            const tabView = win.activeTabView;
+            if (tabView && !tabView.isDestroyed && tabView.webContents.isFocused()) {
+                win.contentView.removeChildView(tabView);
+                win.contentView.addChildView(tabView);
+                tabView.webContents.focus();
+            }
+        }
     }
 }
 

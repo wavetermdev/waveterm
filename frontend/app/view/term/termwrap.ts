@@ -17,7 +17,7 @@ import {
     WOS,
 } from "@/store/global";
 import * as services from "@/store/services";
-import { PLATFORM, PlatformMacOS } from "@/util/platformutil";
+import { isWindows, PLATFORM, PlatformMacOS } from "@/util/platformutil";
 import { base64ToArray, fireAndForget } from "@/util/util";
 import { FitAddon } from "@xterm/addon-fit";
 import { SearchAddon } from "@xterm/addon-search";
@@ -87,6 +87,7 @@ export class TermWrap {
     serializeAddon: SerializeAddon;
     mainFileSubject: SubjectWithRef<WSFileEventData>;
     loaded: boolean;
+    private disposed = false;
     heldData: Uint8Array[];
     handleResize_debounced: () => void;
     hasResized: boolean;
@@ -427,11 +428,17 @@ export class TermWrap {
             await this.loadInitialTerminalData();
         } finally {
             this.loaded = true;
+            // ConPTY can send the banner and its line break while xterm is still replaying
+            // history. Start the shell after replay so absolute cursor moves match the prompt.
+            if (isWindows() && !this.disposed) {
+                this.handleResize();
+            }
         }
         this.runProcessIdleTimeout();
     }
 
     dispose() {
+        this.disposed = true;
         this.promptMarkers.forEach((marker) => {
             try {
                 marker.dispose();
@@ -527,7 +534,7 @@ export class TermWrap {
                     this.terminal.resize(fileTermSize.cols, fileTermSize.rows);
                     didResize = true;
                 }
-                this.doTerminalWrite(cacheData, ptyOffset);
+                await this.doTerminalWrite(cacheData, ptyOffset);
                 if (didResize) {
                     this.terminal.resize(curTermSize.cols, curTermSize.rows);
                 }
@@ -557,6 +564,9 @@ export class TermWrap {
     }
 
     handleResize() {
+        if (this.disposed) {
+            return;
+        }
         const oldRows = this.terminal.rows;
         const oldCols = this.terminal.cols;
         this.fitAddon.fit();
@@ -571,7 +581,7 @@ export class TermWrap {
             RpcApi.ControllerInputCommand(TabRpcClient, { blockid: this.blockId, termsize: termSize });
         }
         dlog("resize", `${this.terminal.rows}x${this.terminal.cols}`, `${oldRows}x${oldCols}`, this.hasResized);
-        if (!this.hasResized) {
+        if (!this.hasResized && (!isWindows() || this.loaded)) {
             this.hasResized = true;
             this.resyncController("initial resize");
         }
