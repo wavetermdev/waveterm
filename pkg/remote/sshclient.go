@@ -262,6 +262,80 @@ func createDummySigner() ([]ssh.Signer, error) {
 
 }
 
+func identityFilePublicKey(identityFile string) ssh.PublicKey {
+	filePath, err := wavebase.ExpandHomeDir(identityFile)
+	if err != nil {
+		return nil
+	}
+	data, err := os.ReadFile(filePath)
+	if err != nil {
+		return nil
+	}
+	if pubKey, _, _, _, err := ssh.ParseAuthorizedKey(data); err == nil {
+		return pubKey
+	}
+	if rawKey, err := ssh.ParseRawPrivateKey(data); err == nil {
+		if signer, err := ssh.NewSignerFromKey(rawKey); err == nil {
+			return signer.PublicKey()
+		}
+	}
+	// encrypted private keys are not parseable without the passphrase; OpenSSH
+	// reads the matching public key from the conventional ".pub" sibling.
+	pubData, err := os.ReadFile(filePath + ".pub")
+	if err != nil {
+		return nil
+	}
+	pubKey, _, _, _, err := ssh.ParseAuthorizedKey(pubData)
+	if err != nil {
+		return nil
+	}
+	return pubKey
+}
+
+func identityFilePublicKeys(identityFiles []string) []ssh.PublicKey {
+	var pubKeys []ssh.PublicKey
+	for _, identityFile := range identityFiles {
+		if pubKey := identityFilePublicKey(identityFile); pubKey != nil {
+			pubKeys = append(pubKeys, pubKey)
+		}
+	}
+	return pubKeys
+}
+
+func publicKeyMarshal(key ssh.PublicKey) []byte {
+	if cert, ok := key.(*ssh.Certificate); ok && cert.Key != nil {
+		return cert.Key.Marshal()
+	}
+	return key.Marshal()
+}
+
+func publicKeyEqual(a, b ssh.PublicKey) bool {
+	if a == nil || b == nil {
+		return false
+	}
+	return bytes.Equal(publicKeyMarshal(a), publicKeyMarshal(b))
+}
+
+func filterAgentSigners(agentSigners []ssh.Signer, identityFiles []string) []ssh.Signer {
+	allowedKeys := identityFilePublicKeys(identityFiles)
+	if len(allowedKeys) == 0 {
+		return nil
+	}
+	var filtered []ssh.Signer
+	for _, signer := range agentSigners {
+		if signer == nil {
+			continue
+		}
+		for _, allowedKey := range allowedKeys {
+			if publicKeyEqual(signer.PublicKey(), allowedKey) {
+				filtered = append(filtered, signer)
+				break
+			}
+		}
+	}
+	return filtered
+}
+
 // This is a workaround to only process one identity file at a time,
 // even if they have passphrases. It must be combined with retryable
 // authentication to work properly
@@ -766,16 +840,19 @@ func createClientConfig(connCtx context.Context, sshKeywords *wconfig.ConnKeywor
 	var authSockSigners []ssh.Signer
 	var agentClient agent.ExtendedAgent
 
-	// IdentitiesOnly indicates that only the keys listed in the identity and certificate files or passed as arguments should be used, even if there are matches in the SSH Agent, PKCS11Provider, or SecurityKeyProvider. See https://man.openbsd.org/ssh_config#IdentitiesOnly
+	// IdentitiesOnly restricts which keys are offered, but OpenSSH still reads keys from the SSH Agent and matches them against the listed identity files. See https://man.openbsd.org/ssh_config#IdentitiesOnly
 	// TODO: Update if we decide to support PKCS11Provider and SecurityKeyProvider
 	agentPath := strings.TrimSpace(utilfn.SafeDeref(sshKeywords.SshIdentityAgent))
-	if !utilfn.SafeDeref(sshKeywords.SshIdentitiesOnly) && agentPath != "" {
+	if agentPath != "" {
 		conn, err := dialIdentityAgent(agentPath)
 		if err != nil {
 			log.Printf("Failed to open Identity Agent Socket %q: %v", agentPath, err)
 		} else {
 			agentClient = agent.NewClient(conn)
 			authSockSigners, _ = agentClient.Signers()
+			if utilfn.SafeDeref(sshKeywords.SshIdentitiesOnly) {
+				authSockSigners = filterAgentSigners(authSockSigners, sshKeywords.SshIdentityFile)
+			}
 		}
 	}
 
